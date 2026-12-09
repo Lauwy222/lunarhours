@@ -43,6 +43,8 @@ supabase status
 
 `supabase/config.toml` is lokale configuratie: lokale redirects, publieke signup uit, minimumwachtwoord 12 tekens en TOTP aan. Het bestand verandert niet automatisch de hosted Auth-instellingen. Gebruik een aparte testomgeving; nooit echte teamgegevens voor tests.
 
+Let op: bij CLI 2.114.0 houdt `[auth.email].enable_signup = true` de e-mailprovider en wachtwoordlogin actief. De globale `[auth].enable_signup = false` blokkeert nieuwe publieke registraties. Zet niet beide uit: dat blokkeert ook bestaande accounts. De Auth-integratietest controleert beide gedragingen.
+
 Voor een nieuw hosted project: maak eerst een backup indien er gegevens bestaan, controleer project-ID en migratiegeschiedenis, link vervolgens de CLI en pas de migraties toe. Voer geen reset uit tegen een hosted database. Het hier gekoppelde project heeft de migraties al; niet nogmaals handmatig uitvoeren. `src/data/database.types.ts` is gegenereerd uit het schema en moet bij schemawijzigingen opnieuw worden gegenereerd.
 
 ### Hosted Auth-instellingen voor ingebruikname
@@ -52,6 +54,7 @@ Controleer deze in het Supabase-dashboard voordat teamleden worden uitgenodigd:
 | Instelling                               | Waarde                                                       |
 | ---------------------------------------- | ------------------------------------------------------------ |
 | Public email signup en anonymous sign-in | Uit                                                          |
+| Emailprovider / wachtwoordlogin          | Aan; uitsluitend publieke registratie uitschakelen           |
 | Minimumwachtwoord                        | 12 tekens, server-side                                       |
 | Site URL                                 | `https://hrs.lunarcustoms.com`                               |
 | Redirect URL                             | `https://hrs.lunarcustoms.com/auth/callback`                 |
