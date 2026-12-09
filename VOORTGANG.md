@@ -4,7 +4,7 @@ Laatst bijgewerkt: 2026-12-09 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft opnieuw gevraagd door te gaan en beperkte service-role grants expliciet goedgekeurd. `npm run check` en de bijgewerkte SQL-suite zijn geslaagd. Eerstvolgende actie: wijzigingen op draft-branch `codex/mvp-validation` publiceren en Linux CI/Auth-integratietests beoordelen. Productieconfiguratie en visuele acceptatie staan nog open.
+Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft opnieuw gevraagd door te gaan en beperkte service-role grants expliciet goedgekeurd. `npm run check` en de bijgewerkte SQL-suite zijn geslaagd. Draft-PR https://github.com/Lauwy222/lunarhours/pull/1 staat open, branch `codex/mvp-validation`, commit `5f3a1f480f6883ad0bcd3046419e1bf94e30987f`. Eerstvolgende actie: GitHub Actions run 48415559476 controleren en eventuele CI/Auth-integratiefouten herstellen. Productieconfiguratie en visuele acceptatie staan nog open.
 
 ## Huidige stand
 
@@ -15,6 +15,7 @@ Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft op
 - Geen productieaccounts aangemaakt. Bij eerste inspectie waren er geen Auth-accounts of bestaande tabellen.
 - Dependencies en package-lock.json aanwezig, inclusief Linux native optional packages. Volledige `npm run check` geslaagd: typecheck, lint, 28 unit tests en productiebuild. Buildlog: .tmp/final-check.log. Routes worden apart geladen, grootste chunk 284 kB. Pure datamodellen/paginering gescheiden van SDK-imports om hangende unit tests te voorkomen.
 - Repository bevat bij hervatting commit a7aa7db (Initialize LUNARHRS app and backend); main volgt origin/main en was schoon. Dit is geobserveerd, niet in de vorige bouwstappen zelf gecommit.
+- Code via GitHub API op draft-branch gepubliceerd, PR #1. Lokale .git is niet gewijzigd: lokaal main/a7aa7db met werkboomwijzigingen correspondeert met remote PR; niet blind opnieuw publiceren of lokale veranderingen overschrijven. Niet gemerged.
 
 ## Verificatie tot nu toe
 
@@ -51,5 +52,7 @@ Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft op
 - 2026-12-09: hervat, nieuwe kopie specificatie gecontroleerd, aanwezige commit/dependencies vastgesteld en volledige checks gestart.
 - 2026-12-09: gebruiker keurde beperkte backendrechten expliciet goed; migratie toegepast en privileges gecontroleerd. Whitespace-only omschrijvingen ook server-side geblokkeerd. Lokale Supabase-config, Auth-integratietests en beheer-/acceptatiedocumentatie toegevoegd. Routes worden afzonderlijk geladen; code geformatteerd. Geen productieaccounts gemaakt of frontenddeployment bevestigd.
 - 2026-12-09 avond: finale buildlog gecontroleerd: alle checks geslaagd. Bijgewerkte SQL-suite succesvol opnieuw uitgevoerd met rollback. Security advisor na alle vier migraties leeg. Remote main nog a7aa7db, lokale wijzigingen nog niet gecommit; nu draft-publicatie voorbereiden. Geen oude processen veronderstellen actief.
+- 2026-12-09 avond: 41 tree-elementen via GitHub op codex/mvp-validation gezet (commit 5f3a1f4), draft-PR #1 aangemaakt; CI run 48415559476 gestart. Geheimen/.env.local/.tmp niet gepubliceerd. Laatste logaanvulling voorlopig alleen lokaal, meenemen in volgende checkpointcommit.
+- CI eerste resultaat: npm ci en volledige codecheck slagen op Linux; audit faalt op React Router 7.18.1 (2 high runtime-afhankelijkheden; inclusief dev 16 bevindingen). Router 7.18.7 is beschikbaar volgens npm-audit en upstream release. Lokale registry-DNS nog geblokkeerd. Tijdelijke read-only CI-workflow dependency-refresh.yml genereert bijgewerkte lockfile en volledige audit voor review; geen automatische commits/merges. Deze tijdelijke workflow na ophalen verwijderen. Databasejob nog bezig.
 
 Werk dit bestand na elke betekenisvolle stap bij. Noteer concrete uitslagen en eerstvolgende acties, zonder ongeteste onderdelen als afgerond te presenteren.

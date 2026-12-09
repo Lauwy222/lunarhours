@@ -1,0 +1,29 @@
+name: Prepare dependency patch
+on:
+  push:
+    branches: [codex/mvp-validation]
+    paths: [.github/workflows/dependency-refresh.yml]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm install --package-lock-only --ignore-scripts --save-exact react-router-dom@7.18.7
+      - run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Export dependency review data
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          console.log('LOCK_JSON_START');
+          console.log(readFileSync('package-lock.json','utf8'));
+          console.log('LOCK_JSON_END');
+          try { console.log(execFileSync('npm',['audit','--json'],{encoding:'utf8'})); }
+          catch (error) { console.log(error.stdout); }
+          JS
