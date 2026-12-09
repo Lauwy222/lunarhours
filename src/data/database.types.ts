@@ -4,392 +4,395 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[]
+  | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
-  }
+    PostgrestVersion: "17.1";
+  };
   public: {
     Tables: {
       monthly_weights: {
         Row: {
-          customer_weight: number
-          internal_weight: number
-          month: string
-          pool_cents: number | null
-          private_weight: number
-          updated_at: string
-          updated_by: string
-        }
-        ComputedFields: never
+          customer_weight: number;
+          internal_weight: number;
+          month: string;
+          pool_cents: number | null;
+          private_weight: number;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
         Insert: {
-          customer_weight: number
-          internal_weight: number
-          month: string
-          pool_cents?: number | null
-          private_weight: number
-          updated_at?: string
-          updated_by?: string
-        }
+          customer_weight: number;
+          internal_weight: number;
+          month: string;
+          pool_cents?: number | null;
+          private_weight: number;
+          updated_at?: string;
+          updated_by?: string;
+        };
         Update: {
-          customer_weight?: number
-          internal_weight?: number
-          month?: string
-          pool_cents?: number | null
-          private_weight?: number
-          updated_at?: string
-          updated_by?: string
-        }
+          customer_weight?: number;
+          internal_weight?: number;
+          month?: string;
+          pool_cents?: number | null;
+          private_weight?: number;
+          updated_at?: string;
+          updated_by?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "monthly_weights_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "monthly_weights_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       monthly_weights_audit: {
         Row: {
-          action: string
-          actor_id: string
-          created_at: string
-          id: string
-          month: string
-          new_data: Json | null
-          old_data: Json | null
-        }
-        ComputedFields: never
+          action: string;
+          actor_id: string;
+          created_at: string;
+          id: string;
+          month: string;
+          new_data: Json | null;
+          old_data: Json | null;
+        };
+        ComputedFields: never;
         Insert: {
-          action: string
-          actor_id: string
-          created_at?: string
-          id?: string
-          month: string
-          new_data?: Json | null
-          old_data?: Json | null
-        }
+          action: string;
+          actor_id: string;
+          created_at?: string;
+          id?: string;
+          month: string;
+          new_data?: Json | null;
+          old_data?: Json | null;
+        };
         Update: {
-          action?: string
-          actor_id?: string
-          created_at?: string
-          id?: string
-          month?: string
-          new_data?: Json | null
-          old_data?: Json | null
-        }
+          action?: string;
+          actor_id?: string;
+          created_at?: string;
+          id?: string;
+          month?: string;
+          new_data?: Json | null;
+          old_data?: Json | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "monthly_weights_audit_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "monthly_weights_audit_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       profiles: {
         Row: {
-          created_at: string
-          display_name: string
-          id: string
-          is_active: boolean
-          role: string
-        }
-        ComputedFields: never
+          created_at: string;
+          display_name: string;
+          id: string;
+          is_active: boolean;
+          role: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          display_name: string
-          id: string
-          is_active?: boolean
-          role?: string
-        }
+          created_at?: string;
+          display_name: string;
+          id: string;
+          is_active?: boolean;
+          role?: string;
+        };
         Update: {
-          created_at?: string
-          display_name?: string
-          id?: string
-          is_active?: boolean
-          role?: string
-        }
-        Relationships: []
-      }
+          created_at?: string;
+          display_name?: string;
+          id?: string;
+          is_active?: boolean;
+          role?: string;
+        };
+        Relationships: [];
+      };
       stock_movements: {
         Row: {
-          actor_id: string
-          created_at: string
-          delta: number
-          id: string
-          kind: string
-          notes: string | null
-          product_id: string
-          product_name_snapshot: string
-          reverses_id: string | null
-        }
-        ComputedFields: never
+          actor_id: string;
+          created_at: string;
+          delta: number;
+          id: string;
+          kind: string;
+          notes: string | null;
+          product_id: string;
+          product_name_snapshot: string;
+          reverses_id: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          actor_id: string
-          created_at?: string
-          delta: number
-          id: string
-          kind: string
-          notes?: string | null
-          product_id: string
-          product_name_snapshot: string
-          reverses_id?: string | null
-        }
+          actor_id: string;
+          created_at?: string;
+          delta: number;
+          id: string;
+          kind: string;
+          notes?: string | null;
+          product_id: string;
+          product_name_snapshot: string;
+          reverses_id?: string | null;
+        };
         Update: {
-          actor_id?: string
-          created_at?: string
-          delta?: number
-          id?: string
-          kind?: string
-          notes?: string | null
-          product_id?: string
-          product_name_snapshot?: string
-          reverses_id?: string | null
-        }
+          actor_id?: string;
+          created_at?: string;
+          delta?: number;
+          id?: string;
+          kind?: string;
+          notes?: string | null;
+          product_id?: string;
+          product_name_snapshot?: string;
+          reverses_id?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "stock_movements_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "stock_movements_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "stock_movements_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "stock_products"
-            referencedColumns: ["id"]
+            foreignKeyName: "stock_movements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_products";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "stock_movements_reverses_id_fkey"
-            columns: ["reverses_id"]
-            isOneToOne: true
-            referencedRelation: "stock_movements"
-            referencedColumns: ["id"]
+            foreignKeyName: "stock_movements_reverses_id_fkey";
+            columns: ["reverses_id"];
+            isOneToOne: true;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       stock_products: {
         Row: {
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          stock_quantity: number
-          unit: string
-          updated_at: string
-        }
-        ComputedFields: never
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          stock_quantity: number;
+          unit: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name: string
-          stock_quantity?: number
-          unit: string
-          updated_at?: string
-        }
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          stock_quantity?: number;
+          unit: string;
+          updated_at?: string;
+        };
         Update: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          stock_quantity?: number
-          unit?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          stock_quantity?: number;
+          unit?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       time_entries: {
         Row: {
-          category: string
-          created_at: string
-          customer_reference: string | null
-          description: string
-          ended_at: string
-          id: string
-          notes: string | null
-          started_at: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
+          category: string;
+          created_at: string;
+          customer_reference: string | null;
+          description: string;
+          ended_at: string;
+          id: string;
+          notes: string | null;
+          started_at: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          category: string
-          created_at?: string
-          customer_reference?: string | null
-          description: string
-          ended_at: string
-          id?: string
-          notes?: string | null
-          started_at: string
-          updated_at?: string
-          user_id: string
-        }
+          category: string;
+          created_at?: string;
+          customer_reference?: string | null;
+          description: string;
+          ended_at: string;
+          id?: string;
+          notes?: string | null;
+          started_at: string;
+          updated_at?: string;
+          user_id: string;
+        };
         Update: {
-          category?: string
-          created_at?: string
-          customer_reference?: string | null
-          description?: string
-          ended_at?: string
-          id?: string
-          notes?: string | null
-          started_at?: string
-          updated_at?: string
-          user_id?: string
-        }
+          category?: string;
+          created_at?: string;
+          customer_reference?: string | null;
+          description?: string;
+          ended_at?: string;
+          id?: string;
+          notes?: string | null;
+          started_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "time_entries_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "time_entries_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       time_entry_audit: {
         Row: {
-          action: string
-          actor_id: string
-          created_at: string
-          entry_id: string
-          id: string
-          new_data: Json | null
-          old_data: Json | null
-        }
-        ComputedFields: never
+          action: string;
+          actor_id: string;
+          created_at: string;
+          entry_id: string;
+          id: string;
+          new_data: Json | null;
+          old_data: Json | null;
+        };
+        ComputedFields: never;
         Insert: {
-          action: string
-          actor_id: string
-          created_at?: string
-          entry_id: string
-          id?: string
-          new_data?: Json | null
-          old_data?: Json | null
-        }
+          action: string;
+          actor_id: string;
+          created_at?: string;
+          entry_id: string;
+          id?: string;
+          new_data?: Json | null;
+          old_data?: Json | null;
+        };
         Update: {
-          action?: string
-          actor_id?: string
-          created_at?: string
-          entry_id?: string
-          id?: string
-          new_data?: Json | null
-          old_data?: Json | null
-        }
+          action?: string;
+          actor_id?: string;
+          created_at?: string;
+          entry_id?: string;
+          id?: string;
+          new_data?: Json | null;
+          old_data?: Json | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "time_entry_audit_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "time_entry_audit_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
-    }
+        ];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
       manage_product: {
         Args: {
-          p_active: boolean
-          p_id: string
-          p_name: string
-          p_unit: string
-        }
+          p_active: boolean;
+          p_id: string;
+          p_name: string;
+          p_unit: string;
+        };
         Returns: {
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          stock_quantity: number
-          unit: string
-          updated_at: string
-        }
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          stock_quantity: number;
+          unit: string;
+          updated_at: string;
+        };
         SetofOptions: {
-          from: "*"
-          to: "stock_products"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+          from: "*";
+          to: "stock_products";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       move_stock: {
         Args: {
-          p_delta: number
-          p_id: string
-          p_kind: string
-          p_notes?: string
-          p_product: string
-          p_reverses?: string
-        }
+          p_delta: number;
+          p_id: string;
+          p_kind: string;
+          p_notes?: string;
+          p_product: string;
+          p_reverses?: string;
+        };
         Returns: {
-          actor_id: string
-          created_at: string
-          delta: number
-          id: string
-          kind: string
-          notes: string | null
-          product_id: string
-          product_name_snapshot: string
-          reverses_id: string | null
-        }
+          actor_id: string;
+          created_at: string;
+          delta: number;
+          id: string;
+          kind: string;
+          notes: string | null;
+          product_id: string;
+          product_name_snapshot: string;
+          reverses_id: string | null;
+        };
         SetofOptions: {
-          from: "*"
-          to: "stock_movements"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+          from: "*";
+          to: "stock_movements";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       stock_report: {
-        Args: { p_month: string }
+        Args: { p_month: string };
         Returns: {
-          added: number
-          consumed: number
-          product_id: string
-          product_name: string
-          unit: string
-          user_id: string
-        }[]
-      }
-    }
+          added: number;
+          consumed: number;
+          product_id: string;
+          product_name: string;
+          unit: string;
+          user_id: string;
+        }[];
+      };
+    };
     Enums: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
@@ -397,98 +400,95 @@ export type Tables<
         DefaultSchema["Views"])
     ? (DefaultSchema["Tables"] &
         DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
     Enums: {},
   },
-} as const
+} as const;

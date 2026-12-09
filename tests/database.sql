@@ -1,4 +1,14 @@
 begin;
+do $$ begin
+ if exists(select 1 from public.profiles) then
+  raise exception 'Use a fresh disposable database: existing profiles found';
+ end if;
+ if not has_table_privilege('service_role','public.profiles','SELECT')
+ or not has_column_privilege('service_role','public.profiles','is_active','UPDATE')
+ or has_column_privilege('service_role','public.profiles','role','UPDATE') then
+  raise exception 'account service grants do not match least privilege';
+ end if;
+end $$;
 -- Synthetic identities only, rolled back at end. These tests use PostgreSQL roles
 -- and simulated JWT claims; real Auth/JWT tests are a separate production gate.
 insert into auth.users(id) values
@@ -48,6 +58,11 @@ do $$ begin
   insert into public.time_entries(user_id,started_at,ended_at,description,category,customer_reference)
   values('00000000-0000-4000-8000-000000000001','2026-11-28 21:00Z','2026-11-28 22:00Z','Private','private','not allowed');
   raise exception 'reference allowed';
+ exception when check_violation then null; end;
+ begin
+  insert into public.time_entries(user_id,started_at,ended_at,description,category)
+  values('00000000-0000-4000-8000-000000000001','2026-11-27 21:00Z','2026-11-27 22:00Z',E'\t\n ','internal');
+  raise exception 'whitespace description allowed';
  exception when check_violation then null; end;
  if exists(select 1 from public.time_entry_audit) then raise exception 'audit leaked'; end if;
  if exists(select 1 from public.monthly_weights) then raise exception 'weights leaked'; end if;

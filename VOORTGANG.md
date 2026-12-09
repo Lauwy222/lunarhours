@@ -1,70 +1,55 @@
-# LUNARHRS — voortgang en overdracht
+# LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-08 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-09 (Europe/Amsterdam).
 
-## Actuele opdracht
+## Actuele opdracht en hervatpunt
 
-Start bouw LUNARHRS volgens Urenregistratie_AI_bouwspecificatie_v1.1.md. Gebruiker gaf opdracht: start.
-
-## Lopend checkpoint - bouw gestart
-
-- Specificatie volledig gelezen (213 regels) uit bestand libfile_9891ceedc6708191959e2fcd4b99a066.
-- Stack: React/TypeScript/Vite, Supabase Auth/PostgreSQL/RLS, een Edge Function, Cloudflare static assets.
-- Scope: eigen uren, categorieen, admin MFA, audit, teamrapportage/CSV, maandgewichten/restcenten, voorraad met atomaire mutaties en tegenboekingen.
-- Eerstvolgende actie: projectbasis en SQL opzetten; databasebeveiliging testen voor schermen aansluiten.
-- Supabase-project contact@lunarcustoms.com (tgtxmuhrpdbsiimcphro, eu-west-1) door gebruiker bevestigd voor schema-installatie. Geen bestaande tabellen of Auth-accounts bij inspectie.
-- Cloudflare Worker door gebruiker aangemaakt: lunarhours; domein hrs.lunarcustoms.com; deploy npx wrangler deploy; root /. Wrangler bouwt vooraf met npm run build.
-- Node 24.11.0, npm 11.18.0, Python 3.12 beschikbaar. Docker geinstalleerd maar daemon niet gestart. npm registrybereikbaarheid wordt onderzocht.
-- Eerdere stand hieronder betreft de eerste notulistenopdracht en wordt vervangen bij volgende overdracht.
+Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft opnieuw gevraagd door te gaan en beperkte service-role grants expliciet goedgekeurd. `npm run check` en de bijgewerkte SQL-suite zijn geslaagd. Eerstvolgende actie: wijzigingen op draft-branch `codex/mvp-validation` publiceren en Linux CI/Auth-integratietests beoordelen. Productieconfiguratie en visuele acceptatie staan nog open.
 
 ## Huidige stand
 
-- Afgerond: `AGENTS.md` bevat de verplichte notulistenrol en afspraken voor regelmatige checkpoints en overdracht.
-- Afgerond: dit voortgangsbestand is aangemaakt als blijvend projectgeheugen.
-- Bij eerste inspectie bevatte de werkmap alleen `.git`; er waren geen projectbestanden en de branch `main` had nog geen commits.
-- Git-remote: `origin` verwijst naar `https://github.com/Lauwy222/lunarhours.git`.
-- Er is in deze sessie geen applicatie gebouwd, geen commit gemaakt en niets gepusht of uitgerold.
+- React/TypeScript/Vite-basis, responsive Nederlandse schermen, login/reset/MFA, ureninvoer/wijziging/verwijdering, teamdashboard, CSV, maandgewichten, voorraad en adminbeheer geschreven.
+- SQL staat in supabase/migrations; alle zeven tabellen hebben RLS, beperkte grants, live rol/status/MFA-checks. Atomaire overlapcontrole, audit en transactionele voorraad-RPC met idempotentie/tegenboekingen aanwezig.
+- Supabase-migraties toegepast op bevestigd project tgtxmuhrpdbsiimcphro (EU): 20261208230007_lunarhrs_core, 20261208230226_restrict_default_trigger, 20261209132327_account_service_grants en 20261209132834_trim_entry_whitespace. Lokale bestandsnamen zijn afgestemd.
+- Edge Function manage-users v1 gedeployd. Valideert token via getUser/getClaims, actuele adminstatus en AAL2 voordat service-role client wordt gebruikt. verify_jwt=false op gateway omdat de functie zelf authenticatie afhandelt.
+- Geen productieaccounts aangemaakt. Bij eerste inspectie waren er geen Auth-accounts of bestaande tabellen.
+- Dependencies en package-lock.json aanwezig, inclusief Linux native optional packages. Volledige `npm run check` geslaagd: typecheck, lint, 28 unit tests en productiebuild. Buildlog: .tmp/final-check.log. Routes worden apart geladen, grootste chunk 284 kB. Pure datamodellen/paginering gescheiden van SDK-imports om hangende unit tests te voorkomen.
+- Repository bevat bij hervatting commit a7aa7db (Initialize LUNARHRS app and backend); main volgt origin/main en was schoon. Dit is geobserveerd, niet in de vorige bouwstappen zelf gecommit.
 
-## Hervatpunt
+## Verificatie tot nu toe
 
-1. Lees `AGENTS.md` en dit bestand.
-2. Controleer de huidige bestanden en `git status --short`; bestanden kunnen na dit checkpoint gewijzigd zijn.
-3. De notulistenopdracht is afgerond. Volg de volgende gebruikersopdracht; er staat nog geen concrete bouwopdracht open in deze sessie.
-4. Als de gebruiker wil beginnen met bouwen: lees eerst de actuele bouwspecificatie en leg de afgesproken eerste bouwstap hier vast.
+- tests/database.sql op Supabase uitgevoerd in een transactie met rollback: PASS voor RLS, MFA, deactivatie, eigenaarmanipulatie, overlap, tijdgrenzen, audit, voorraadtekorten, retries, tegenboekingen en grants.
+- Databasechecks gebruiken gesimuleerde JWT-claims onder echte PostgreSQL-rollen. Dit vervangt GEEN acceptatietest met echte Auth-sessies/JWT's of gelijktijdige verbindingen.
+- Supabase security advisor na aanvullende hardening: geen bevindingen.
+- tests/core.test.ts: 28 tests geslaagd voor rekenen, DST, CSV, paginering en publieke configuratie. tests/auth.integration.mjs toegevoegd voor echte lokale JWT/TOTP en concurrency; nog NIET uitgevoerd. CI ingericht met verse wegwerpstack; SQL-tests weigeren nu bestaande profielen.
+- Bijgewerkte tests/database.sql op 9 december opnieuw geslaagd met rollback, inclusief beperkte service-role grants en whitespacevalidatie. Eerdere herhaling was geblokkeerd door verlopen bevestiging en later usage-limit in approval review; na hervatting werkte dezelfde toegestane tool weer. Service-role SELECT en UPDATE naam/status ook apart geverifieerd; UPDATE rol en anon SELECT blijven geblokkeerd.
+- Nog niet geverifieerd: werkende uitnodigingsmail/reset via SMTP, echte MFA-flow, mobiele/desktop UI, concurrency met twee verbindingen, herstel van backups, Cloudflare-publicatie.
 
-## Besluiten en afspraken
+## Besluiten en configuratie
 
-- De uitvoerende agent houdt zelf de notulen bij; er draait geen aparte permanente notulist op de achtergrond.
-- Checkpoints worden tijdens het werk geschreven, niet pas wanneer tokens bijna op zijn.
-- Projectbestanden en dit log horen bij de bestaande Git-repository.
-- Dit bestand bewaart voldoende context om verder te werken, geen volledig gesprek en geen geheimen.
+- Bron volledig gelezen: libfile_9891ceedc6708191959e2fcd4b99a066. Nieuw aangeleverde kopie libfile_5792fb30260c819186be93ec9d0b721f opnieuw volledig gelezen; inhoud dezelfde v1.1 (213 regels, 32126 bytes).
+- Gebruiker bevestigde expliciet dat project contact@lunarcustoms.com gebruikt mag worden en dat schema/beveiliging daarin mogen worden geinstalleerd.
+- Cloudflare Worker: lunarhours. Domein: hrs.lunarcustoms.com. Root /. Deploy: npx wrangler deploy. Wrangler-config bouwt vooraf met npm run build.
+- Frontend gebruikt uitsluitend publieke URL/publishable key; .env.local is genegeerd. Geen geheimen opnemen in Git of dit log.
+- Openbare signup moet uit, wachtwoordminimum 12, exacte redirects, TOTP en productiegeschikte SMTP moeten nog op remote Auth-config worden gecontroleerd/ingesteld.
+- Eerste admin handmatig bootstrappen via beveiligde Supabase-beheeromgeving na toestemming voor accountaanmaak.
+- Geen betaalde infrastructuur activeren, geen echte teamgegevens voor tests.
 
-## Actief werk en blokkades
+## Omgeving en blokkades
 
-- Geen actieve implementatie of lopende processen.
-- Geen blokkade voor de huidige opdracht.
-
-## Verificatie
-
-- Werkmap en Git-remote geïnspecteerd; lege beginstand bevestigd.
-- `rg` is niet beschikbaar in deze omgeving; gebruik zo nodig PowerShell `Get-ChildItem` en `Select-String` voor zoekacties.
-- Alleen documentatie gewijzigd; geen applicatietests van toepassing.
+- Node 24.11.0, npm 11.18.0, Python 3.12. Docker-binary aanwezig; daemon was niet bereikbaar.
+- Shell had geen DNS-toegang tot npm. Dependencies zijn uit bestaande lokale npm-cache voorbereid; tijdelijke hulpmiddelen onder .tmp (genegeerd). package-lock gebruikt reguliere registry-URL's en integriteitshashes.
+- rg ontbreekt; zoek zo nodig met Get-ChildItem/Select-String.
+- Supabase CLI aanwezig via lokale npm-cache. SUPABASE_TELEMETRY_DISABLED=1 voorkomt ongeautoriseerde schrijfactie buiten workspace. CLI gebruiken met --help voor actuele opdrachten.
+- Browsercontrole gestopt: in-app browserroute ontbreekt; computer-use blokkeert Windows-browser wegens ontbrekende URL-policyhandhaving. Geen alternatieve automatisering proberen. Visuele/mobiele controle niet uitgevoerd.
+- Docker-daemon niet bereikbaar; npm audit faalt lokaal op registry-DNS. Beide controles naar CI verplaatst, uitslag nog onbekend. README.md en docs/ACCEPTATIE.md bevatten inrichting en open productiepunten.
 
 ## Chronologisch log
 
-### 2026-12-08 — Notulist toegevoegd
+- 2026-12-08: notulistenrol vastgelegd in AGENTS.md en eerste voortgangslog gemaakt.
+- 2026-12-08/09: specificatie gelezen, backend ontworpen/toegepast, SQL-tests met rollback geslaagd, security advisor schoon, Edge Function gedeployd, alle MVP-schermen en rekenhelpers geschreven.
+- 2026-12-09: hervat, nieuwe kopie specificatie gecontroleerd, aanwezige commit/dependencies vastgesteld en volledige checks gestart.
+- 2026-12-09: gebruiker keurde beperkte backendrechten expliciet goed; migratie toegepast en privileges gecontroleerd. Whitespace-only omschrijvingen ook server-side geblokkeerd. Lokale Supabase-config, Auth-integratietests en beheer-/acceptatiedocumentatie toegevoegd. Routes worden afzonderlijk geladen; code geformatteerd. Geen productieaccounts gemaakt of frontenddeployment bevestigd.
+- 2026-12-09 avond: finale buildlog gecontroleerd: alle checks geslaagd. Bijgewerkte SQL-suite succesvol opnieuw uitgevoerd met rollback. Security advisor na alle vier migraties leeg. Remote main nog a7aa7db, lokale wijzigingen nog niet gecommit; nu draft-publicatie voorbereiden. Geen oude processen veronderstellen actief.
 
-- Verzoek: voortgang bewaren om na een tokenlimiet te weten waar verder te gaan.
-- Toegevoegd: `AGENTS.md` en `VOORTGANG.md`.
-- Resultaat: vaste werkwijze voor sessiestart, tussentijdse checkpoints en overdracht.
-- Volgende actie: volgende concrete gebruikersopdracht verwerken.
-
-## Checkpointformaat voor vervolgwerk
-
-Gebruik bij betekenisvolle stappen een korte vermelding met:
-
-- Datum en stap.
-- Opdracht en status: afgerond / bezig / gepland / geblokkeerd.
-- Gewijzigde bestanden en relevante besluiten met reden.
-- Uitgevoerde controles en hun resultaat, inclusief wat nog niet is getest.
-- Open punten, eventuele lopende processen en eerstvolgende concrete actie.
+Werk dit bestand na elke betekenisvolle stap bij. Noteer concrete uitslagen en eerstvolgende acties, zonder ongeteste onderdelen als afgerond te presenteren.
