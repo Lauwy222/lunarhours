@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: "24"
       - run: npm install --package-lock-only --ignore-scripts --save-exact react-router-dom@7.18.7
+      - run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact vite@8.4.2 vitest@4.1.12 typescript-eslint@8.75.0
       - run: npm audit fix --package-lock-only --ignore-scripts || true
       - name: Export dependency review data
         run: |
