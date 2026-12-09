@@ -7,17 +7,17 @@ Bron: Urenregistratie_AI_bouwspecificatie_v1.1 (213 regels, 32126 bytes), inclus
 | TypeScript, lint, productiebuild                               | Geslaagd: typecheck, lint, 28 unit tests en productiebuild; zie VOORTGANG.md                                          |
 | Rekenen, categorieen, restcenten, CSV en DST                   | Geautomatiseerde unit tests in tests/core.test.ts                                                                    |
 | RLS, grants, MFA-claims, deactivatie, overlap, audit, voorraad | Bijgewerkte tests/database.sql geslaagd met gesimuleerde claims en rollback              |
-| Echte member/admin-JWT en TOTP                                 | tests/auth.integration.mjs toegevoegd, nog draaien tegen verse lokale stack/CI                                       |
-| Concurrente urenoverlap en laatste voorraaditem                | Echte parallelle HTTP-verzoeken in Auth-integratiesuite; uitslag nog afwachten                                       |
+| Echte member/admin-JWT en TOTP                                 | 6/6 echte Auth/JWT/TOTP-tests geslaagd in CI run 48416926905                                       |
+| Concurrente urenoverlap en laatste voorraaditem                | Geslaagd met echte parallelle HTTP-verzoeken in CI                                       |
 | Uitnodigen en resetten via e-mail                              | Handmatig in testomgeving met echte aflevering; nog open                                                             |
 | Accountfunctie, deactivatie en heractivatie                    | Code aanwezig; beperkte service-role grants afzonderlijk geverifieerd; volledige flow nog open                       |
-| Maandrapport tegenboeking over maandgrens                      | Controleer een tegenboeking in latere maand en oorspronkelijke persoon; SQL-rapport gebruikt oorspronkelijke mutatie |
+| Maandrapport tegenboeking over maandgrens                      | Geslaagd in SQL-suite: latere maand, oorspronkelijke inactieve persoon en correcte totalen |
 | CSV met meer dan 1000 rijen                                    | Unit-paginering geslaagd; nog een praktijkexport met testdata beoordelen                                             |
 | Mobiel 390px / desktop 1440px                                  | Browserautomatisering geblokkeerd; nog visueel en met toetsenbord beoordelen                                         |
 | Signup uit, 12 tekens, redirects, SMTP, TOTP                   | Lokaal geconfigureerd; hosted instellingen nog te controleren                                                        |
 | Cloudflare-domein, SPA-routes en headers                       | Configuratie aanwezig; online bereikbaarheid en effectieve headers nog te controleren                                |
 | Supabase security advisor                                      | Geen bevindingen na alle vier migraties (9 december 2026)                                       |
-| Kwetsbaarheden in dependencies                                 | Registry lokaal niet bereikbaar; npm audit in CI                                                                     |
+| Kwetsbaarheden in dependencies                                 | Volledige npm audit inclusief dev: 0 kwetsbaarheden, CI run 48416926905                                                                     |
 | Backup/herstel, bewaartermijn, afspraken categorieen/gewichten | Beheerafspraken en herstelproef nog open                                                                             |
 
 ## Handmatige controle

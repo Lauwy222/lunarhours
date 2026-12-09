@@ -4,58 +4,48 @@ Laatst bijgewerkt: 2026-12-09 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1. Gebruiker heeft opnieuw gevraagd door te gaan en beperkte service-role grants expliciet goedgekeurd. `npm run check` en de bijgewerkte SQL-suite zijn geslaagd. Draft-PR https://github.com/Lauwy222/lunarhours/pull/1 staat open, branch `codex/mvp-validation`, commit `5f3a1f480f6883ad0bcd3046419e1bf94e30987f`. Eerstvolgende actie: GitHub Actions run 48415559476 controleren en eventuele CI/Auth-integratiefouten herstellen. Productieconfiguratie en visuele acceptatie staan nog open.
+Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De eerste implementatie is gebouwd en technisch gecontroleerd. Draft-PR: https://github.com/Lauwy222/lunarhours/pull/1, branch codex/mvp-validation. Laatste geteste codecommit: 9636279425af546e76073fb15ba99fe68d85bd73. CI run 48416926905 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48416926905.
 
-## Huidige stand
+Eerstvolgende concrete actie: antwoord op de open vraag over het eerste admin-e-mailadres verwerken; daarna hosted Auth/SMTP en Cloudflare-buildvariabelen afronden en handmatige acceptatie uitvoeren volgens docs/ACCEPTATIE.md. Er is nog geen productieaccount gemaakt, geen PR gemerged en geen frontenddeployment bevestigd. Een e-mailadres is gevraagd; geen antwoord ontvangen bij dit checkpoint.
 
-- React/TypeScript/Vite-basis, responsive Nederlandse schermen, login/reset/MFA, ureninvoer/wijziging/verwijdering, teamdashboard, CSV, maandgewichten, voorraad en adminbeheer geschreven.
-- SQL staat in supabase/migrations; alle zeven tabellen hebben RLS, beperkte grants, live rol/status/MFA-checks. Atomaire overlapcontrole, audit en transactionele voorraad-RPC met idempotentie/tegenboekingen aanwezig.
-- Supabase-migraties toegepast op bevestigd project tgtxmuhrpdbsiimcphro (EU): 20261208230007_lunarhrs_core, 20261208230226_restrict_default_trigger, 20261209132327_account_service_grants en 20261209132834_trim_entry_whitespace. Lokale bestandsnamen zijn afgestemd.
-- Edge Function manage-users v1 gedeployd. Valideert token via getUser/getClaims, actuele adminstatus en AAL2 voordat service-role client wordt gebruikt. verify_jwt=false op gateway omdat de functie zelf authenticatie afhandelt.
-- Geen productieaccounts aangemaakt. Bij eerste inspectie waren er geen Auth-accounts of bestaande tabellen.
-- Dependencies en package-lock.json aanwezig, inclusief Linux native optional packages. Volledige `npm run check` geslaagd: typecheck, lint, 28 unit tests en productiebuild. Buildlog: .tmp/final-check.log. Routes worden apart geladen, grootste chunk 284 kB. Pure datamodellen/paginering gescheiden van SDK-imports om hangende unit tests te voorkomen.
-- Repository bevat bij hervatting commit a7aa7db (Initialize LUNARHRS app and backend); main volgt origin/main en was schoon. Dit is geobserveerd, niet in de vorige bouwstappen zelf gecommit.
-- Code via GitHub API op draft-branch gepubliceerd, PR #1. Lokale .git is niet gewijzigd: lokaal main/a7aa7db met werkboomwijzigingen correspondeert met remote PR; niet blind opnieuw publiceren of lokale veranderingen overschrijven. Niet gemerged.
+## Afgerond en gecontroleerd
 
-## Verificatie tot nu toe
+- React/TypeScript/Vite, Nederlandse responsive schermen: login/reset/MFA, eigen uren, klant/intern/prive, teamdashboard/CSV, maandgewichten/verdeling, voorraad en adminbeheer.
+- SQL: zeven RLS-tabellen, live rol/status/MFA-checks, kolomgrants, overlapconstraint, audit, transactionele voorraad-RPC met idempotentie/eenmalige tegenboeking.
+- Supabase project tgtxmuhrpdbsiimcphro (EU, contact@lunarcustoms.com) expliciet door gebruiker bevestigd. Remote en lokale migratieversies: 20261208230007_lunarhrs_core, 20261208230226_restrict_default_trigger, 20261209132327_account_service_grants, 20261209132834_trim_entry_whitespace.
+- Gebruiker gaf expliciet toestemming voor service_role SELECT op profiles en uitsluitend UPDATE van display_name/is_active. Toegepast; UPDATE role en anon SELECT blijven geblokkeerd.
+- Edge Function manage-users v1 gedeployd. Valideert getUser/getClaims, live actieve adminrol en AAL2 voordat service-role client ontstaat. Gateway verify_jwt=false; functie verzorgt verificatie.
+- Lokale typecheck/lint/28 unit tests/productiebuild geslaagd. Laatste code ook op Linux CI met npm ci, typecheck/lint, 28 unit tests en productiebuild geslaagd.
+- tests/database.sql geslaagd op hosted project in rollback en in verse CI-stack: RLS, MFA, deactivatie, overlap, audit, grants, voorraad, retries, tegenboeking. Laatste CI bevat ook latere tegenboeking toegeschreven aan oorspronkelijke maand en inactief oorspronkelijk teamlid.
+- tests/auth.integration.mjs: 6/6 geslaagd in wegwerp-CI-stack met ECHTE Auth/JWT/TOTP. Verifieert anonieme toegang en signup geblokkeerd, eigenaarschap/rolmanipulatie, AAL1 versus AAL2, gelijktijdige overlap, laatste voorraaditem/retries/tegenboeking en deactivatie met oud JWT. Teststack na afloop succesvol verwijderd.
+- Supabase security advisor na alle vier migraties: geen bevindingen. Dit is geen bewijs dat alle hosted Auth/SMTP-instellingen goed staan.
+- Volledige npm audit inclusief dev: 0 kwetsbaarheden op 9 december. Dependency-updates: react-router-dom 7.18.7, vite 8.4.2, vitest 4.1.12, typescript-eslint 8.75.0; transitive patches in lockfile. Officiele registry-URL's en integrity-hashes gecontroleerd; package.json matcht lockfile.
 
-- tests/database.sql op Supabase uitgevoerd in een transactie met rollback: PASS voor RLS, MFA, deactivatie, eigenaarmanipulatie, overlap, tijdgrenzen, audit, voorraadtekorten, retries, tegenboekingen en grants.
-- Databasechecks gebruiken gesimuleerde JWT-claims onder echte PostgreSQL-rollen. Dit vervangt GEEN acceptatietest met echte Auth-sessies/JWT's of gelijktijdige verbindingen.
-- Supabase security advisor na aanvullende hardening: geen bevindingen.
-- tests/core.test.ts: 28 tests geslaagd voor rekenen, DST, CSV, paginering en publieke configuratie. tests/auth.integration.mjs toegevoegd voor echte lokale JWT/TOTP en concurrency; nog NIET uitgevoerd. CI ingericht met verse wegwerpstack; SQL-tests weigeren nu bestaande profielen.
-- Bijgewerkte tests/database.sql op 9 december opnieuw geslaagd met rollback, inclusief beperkte service-role grants en whitespacevalidatie. Eerdere herhaling was geblokkeerd door verlopen bevestiging en later usage-limit in approval review; na hervatting werkte dezelfde toegestane tool weer. Service-role SELECT en UPDATE naam/status ook apart geverifieerd; UPDATE rol en anon SELECT blijven geblokkeerd.
-- Nog niet geverifieerd: werkende uitnodigingsmail/reset via SMTP, echte MFA-flow, mobiele/desktop UI, concurrency met twee verbindingen, herstel van backups, Cloudflare-publicatie.
+## Nog open / geblokkeerd
 
-## Besluiten en configuratie
+- Hosted Auth: publieke signup en anonymous uit, emailprovider/password login aan, minimum 12 tekens, exacte productie-redirects, TOTP en SMTP controleren. Lokale config verandert hosted instellingen niet.
+- Eerste admin exact identificeren en bootstrappen; gebruiker is gevraagd welk e-mailadres. Nog geen uitnodigingsmail of account aangemaakt.
+- Uitnodigings-/resetmail werkelijk afleveren, volledige manage-users-flow, browserformulier/toetsenbord/mobiele controle, praktijk-CSV >1000 rijen en backupherstel nog uitvoeren.
+- Browsercontrole geblokkeerd: in-app browserroute ontbreekt; computer-use stopte Windows-browser wegens ontbrekende URL-policyhandhaving. Geen alternatieve browserautomatisering om deze beperking heen gebruiken. Geen visuele goedkeuring claimen.
+- Cloudflare Worker lunarhours, domein hrs.lunarcustoms.com, root /, deploy npx wrangler deploy. wrangler.jsonc voert npm run build uit. Build variables VITE_SUPABASE_URL en VITE_SUPABASE_PUBLISHABLE_KEY instellen; zie README. Node 24. Live domein/SPA-routes/effectieve headers nog verifiëren.
+- Geen betaalde infrastructuur activeren en geen echte teamgegevens voor tests. Categorieen/gewichten, bewaarbeleid en herstelprocedure voor gebruik bevestigen.
 
-- Bron volledig gelezen: libfile_9891ceedc6708191959e2fcd4b99a066. Nieuw aangeleverde kopie libfile_5792fb30260c819186be93ec9d0b721f opnieuw volledig gelezen; inhoud dezelfde v1.1 (213 regels, 32126 bytes).
-- Gebruiker bevestigde expliciet dat project contact@lunarcustoms.com gebruikt mag worden en dat schema/beveiliging daarin mogen worden geinstalleerd.
-- Cloudflare Worker: lunarhours. Domein: hrs.lunarcustoms.com. Root /. Deploy: npx wrangler deploy. Wrangler-config bouwt vooraf met npm run build.
-- Frontend gebruikt uitsluitend publieke URL/publishable key; .env.local is genegeerd. Geen geheimen opnemen in Git of dit log.
-- Openbare signup moet uit, wachtwoordminimum 12, exacte redirects, TOTP en productiegeschikte SMTP moeten nog op remote Auth-config worden gecontroleerd/ingesteld.
-- Eerste admin handmatig bootstrappen via beveiligde Supabase-beheeromgeving na toestemming voor accountaanmaak.
-- Geen betaalde infrastructuur activeren, geen echte teamgegevens voor tests.
+## Werkboom, processen en hervatten
 
-## Omgeving en blokkades
+- Remote PR-code is via GitHub API gecommit/gepubliceerd. Lokale .git bleef main op a7aa7db6e9fd32d5e74e54ae871925f2da2563a5; werkboom bevat de gepubliceerde veranderingen. NIET blind resetten/overschrijven of alle veranderingen opnieuw op main publiceren. Controleer remote branch en git status.
+- De laatste documentatiecheckpoint wijzigt uitsluitend README.md, docs/ACCEPTATIE.md en dit log; codebewijs blijft bovengenoemde groene commit/run.
+- Lokaal node_modules bevat nog de eerdere dependencyversies; nieuwe versies zijn in CI getest. Na netwerkherstel npm ci uitvoeren voor lokale ontwikkeling. Geen actief lokaal proces nodig; oude sessie-ID's zijn vervallen.
+- Shell-DNS naar npm ontbreekt en Docker-daemon is niet bereikbaar. Tijdelijke cachehulpmiddelen staan onder .tmp (genegeerd). Tijdelijke dependency-refresh workflow gebruikt om lockfile en audit in CI te genereren; workflow inmiddels verwijderd. Niet opnieuw toevoegen tenzij nodig.
+- Supabase CLI 2.114.0 aanwezig via npm-cache; SUPABASE_TELEMETRY_DISABLED=1 gebruiken. Exact pad: C:/Users/lauwy/AppData/Local/npm-cache/_npx/aa8e5c70f9d8d161/node_modules/@supabase/cli-windows-x64/bin/supabase.exe.
+- Lokale config: globale auth.enable_signup=false; auth.email.enable_signup=true houdt bij deze CLI de emailprovider/password login aan. Beide false blokkeerde login; echte CI-test bewijst nu login werkt en signup geblokkeerd blijft.
+- .env.local is genegeerd en bevat uitsluitend publieke frontendconfig. Nooit geheimen opnemen in Git, logs of frontend. tests/auth.integration.mjs weigert hosted URL's/bestaande profielen en vereist LUNARHRS_TEST_DISPOSABLE=1.
 
-- Node 24.11.0, npm 11.18.0, Python 3.12. Docker-binary aanwezig; daemon was niet bereikbaar.
-- Shell had geen DNS-toegang tot npm. Dependencies zijn uit bestaande lokale npm-cache voorbereid; tijdelijke hulpmiddelen onder .tmp (genegeerd). package-lock gebruikt reguliere registry-URL's en integriteitshashes.
-- rg ontbreekt; zoek zo nodig met Get-ChildItem/Select-String.
-- Supabase CLI aanwezig via lokale npm-cache. SUPABASE_TELEMETRY_DISABLED=1 voorkomt ongeautoriseerde schrijfactie buiten workspace. CLI gebruiken met --help voor actuele opdrachten.
-- Browsercontrole gestopt: in-app browserroute ontbreekt; computer-use blokkeert Windows-browser wegens ontbrekende URL-policyhandhaving. Geen alternatieve automatisering proberen. Visuele/mobiele controle niet uitgevoerd.
-- Docker-daemon niet bereikbaar; npm audit faalt lokaal op registry-DNS. Beide controles naar CI verplaatst, uitslag nog onbekend. README.md en docs/ACCEPTATIE.md bevatten inrichting en open productiepunten.
+## Besluiten en compact log
 
-## Chronologisch log
+- Bron volledig gelezen: libfile_9891ceedc6708191959e2fcd4b99a066; nieuwe kopie libfile_5792fb30260c819186be93ec9d0b721f identiek, 213 regels/32126 bytes.
+- 8 december: notulistenrol vastgelegd in AGENTS.md en eerste voortgangslog gemaakt.
+- 8/9 december: MVP en backend gebouwd, migraties/Edge Function toegepast, oorspronkelijke SQL-tests geslaagd; geen productieaccounts.
+- 9 december: beperkte backendgrants na expliciete toestemming toegepast; whitespace-only omschrijvingen server-side geblokkeerd; pure datamodellen/paginering afgesplitst; routes lazy geladen; bron geformatteerd; README/acceptatie/CI toegevoegd.
+- 9 december avond: PR #1 gemaakt. CI vond emailprovider-configfout en kwetsbare dependencies. Beide hersteld; finale CI groen (28 unit + 6 Auth/concurrency tests + SQL + volledige audit). Eerdere approval-review usage-limit is opgelost na hervatting; SQL-herhaling via dezelfde toegestane tool geslaagd.
 
-- 2026-12-08: notulistenrol vastgelegd in AGENTS.md en eerste voortgangslog gemaakt.
-- 2026-12-08/09: specificatie gelezen, backend ontworpen/toegepast, SQL-tests met rollback geslaagd, security advisor schoon, Edge Function gedeployd, alle MVP-schermen en rekenhelpers geschreven.
-- 2026-12-09: hervat, nieuwe kopie specificatie gecontroleerd, aanwezige commit/dependencies vastgesteld en volledige checks gestart.
-- 2026-12-09: gebruiker keurde beperkte backendrechten expliciet goed; migratie toegepast en privileges gecontroleerd. Whitespace-only omschrijvingen ook server-side geblokkeerd. Lokale Supabase-config, Auth-integratietests en beheer-/acceptatiedocumentatie toegevoegd. Routes worden afzonderlijk geladen; code geformatteerd. Geen productieaccounts gemaakt of frontenddeployment bevestigd.
-- 2026-12-09 avond: finale buildlog gecontroleerd: alle checks geslaagd. Bijgewerkte SQL-suite succesvol opnieuw uitgevoerd met rollback. Security advisor na alle vier migraties leeg. Remote main nog a7aa7db, lokale wijzigingen nog niet gecommit; nu draft-publicatie voorbereiden. Geen oude processen veronderstellen actief.
-- 2026-12-09 avond: 41 tree-elementen via GitHub op codex/mvp-validation gezet (commit 5f3a1f4), draft-PR #1 aangemaakt; CI run 48415559476 gestart. Geheimen/.env.local/.tmp niet gepubliceerd. Laatste logaanvulling voorlopig alleen lokaal, meenemen in volgende checkpointcommit.
-- CI eerste resultaat: npm ci en volledige codecheck slagen op Linux; audit faalt op React Router 7.18.1 (2 high runtime-afhankelijkheden; inclusief dev 16 bevindingen). Router 7.18.7 is beschikbaar volgens npm-audit en upstream release. Lokale registry-DNS nog geblokkeerd. Tijdelijke read-only CI-workflow dependency-refresh.yml genereert bijgewerkte lockfile en volledige audit voor review; geen automatische commits/merges. Deze tijdelijke workflow na ophalen verwijderen. Databasejob nog bezig.
-- CI database: verse stack/migraties en SQL-suite geslaagd. Echte Auth-test vond `email_provider_disabled`: CLI koppelt auth.email.enable_signup aan de gehele emailprovider. Gecorrigeerd naar true; globale auth.enable_signup blijft false. Opnieuw testen moet zowel wachtwoordlogin als geblokkeerde signup bevestigen. CI timeouts/concurrency toegevoegd.
-- Dependency-refresh eerste run geslaagd: Router-fix verwijdert runtimebevindingen; resterend Vite high en Vitest/typescript-eslint moderate. Ook deze directe dependencies gericht bijwerken naar door npm-audit aangegeven versies 8.4.2 / 4.1.12 / 8.75.0. CI audit uitgebreid naar developmentdependencies. Auth-configfix staat remote in 33687c3c; vervolgtest run 48416334462.
-- Dependency-refresh tweede run 48416522439 geslaagd: volledige npm audit meldt 0 kwetsbaarheden. Officieel gegenereerde lockfile uit CI overgenomen; package.json exact daarop afgestemd. Tijdelijke workflow verwijderd. Nieuwe dependencyset nog opnieuw bouwen/testen in PR-CI; lokaal node_modules bevat oude versies wegens registry-DNS. SQL-suite uitgebreid met maandoverschrijdende tegenboeking voor inactief oorspronkelijk teamlid. CI draait voortaan op PR en main-push, niet dubbel op feature-push.
-
-Werk dit bestand na elke betekenisvolle stap bij. Noteer concrete uitslagen en eerstvolgende acties, zonder ongeteste onderdelen als afgerond te presenteren.
+Werk dit bestand na elke betekenisvolle stap bij. Een log is geen toestemming: controleer werkelijke toestand en gebruikersopdracht bij hervatten.

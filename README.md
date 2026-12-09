@@ -2,7 +2,7 @@
 
 Interne uren- en voorraadregistratie voor Lunar Customs. React, TypeScript, Vite en Supabase; hosting als Cloudflare Worker met static assets. Een organisatie, een repository, twee rollen.
 
-De eerste MVP-implementatie is aanwezig. **Nog niet productieklaar:** de acceptatiecontrole in [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md) moet worden afgerond, inclusief echte Auth-flows en schermcontrole. Zie [VOORTGANG.md](VOORTGANG.md) voor de laatst aantoonbaar gecontroleerde stand.
+De eerste MVP-implementatie is aanwezig. **Nog niet productieklaar:** de acceptatiecontrole in [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md) moet worden afgerond, inclusief uitnodigings-/resetmails en schermcontrole. Zie [VOORTGANG.md](VOORTGANG.md) voor de laatst aantoonbaar gecontroleerde stand.
 
 ## Functionaliteit
 
@@ -121,8 +121,8 @@ Gebruik in PowerShell `$env:LUNARHRS_TEST_DISPOSABLE='1'` voor de laatste stap. 
 ### Bekende grenzen
 
 - Browsercontrole op mobiel/desktop en echte uitnodigings-/resetflows zijn nog niet afgetekend.
-- Lokale Auth/concurrency-integratietests konden in de huidige werkruimte nog niet draaien doordat Docker niet bereikbaar was.
-- `npm audit` kon lokaal de registry niet bereiken. CI voert de controle opnieuw uit.
+- De 6 Auth/concurrency-integratietests zijn geslaagd in CI met echte JWT's en TOTP. Lokaal blijft Docker niet bereikbaar.
+- De volledige npm-audit in CI meldt 0 kwetsbaarheden (9 december 2026). Lokale registry-DNS is niet bereikbaar; voer na netwerkherstel `npm ci` uit om de bijgewerkte dependencies ook lokaal te gebruiken.
 - Offset-paginering voorkomt de standaard rijlimiet; een export is geen bevroren maandafrekening. Maak geen gelijktijdige correcties tijdens een export die als momentopname wordt gebruikt.
 - Verdeling is altijd indicatief. Geen automatische betalingen, maandafsluiting, multi-tenancy, voorraadkosten of verrekening van consumpties.
 
