@@ -1,5 +1,8 @@
 name: Checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 concurrency:
@@ -29,6 +32,7 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
+        id: supabase
         with:
           version: 2.114.0
       - run: supabase start --exclude studio,realtime,storage-api,imgproxy,logflare,vector,supavisor
@@ -42,5 +46,5 @@ jobs:
         run: npm run test:auth
         env:
           LUNARHRS_TEST_DISPOSABLE: "1"
-      - if: always()
+      - if: always() && steps.supabase.outcome == 'success'
         run: supabase stop --no-backup

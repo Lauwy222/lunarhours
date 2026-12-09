@@ -127,6 +127,25 @@ do $$ declare p public.stock_products; m public.stock_movements; begin
  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+-- Arrange historical fixture timestamps ONLY as postgres inside this rollback.
+-- A later admin reversal must correct the original inactive member/month.
+update public.stock_movements
+set created_at='2020-11-15 12:00Z',actor_id='00000000-0000-4000-8000-000000000001'
+where id in ('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000012');
+update public.stock_movements set created_at='2020-12-15 12:00Z'
+where id='00000000-0000-4000-8000-000000000013';
+update public.profiles set is_active=false where id='00000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin
+ if (select count(*) from public.stock_report('2020-11-01'))<>1 then raise exception 'historical report row missing'; end if;
+ if (select consumed from public.stock_report('2020-11-01')) is distinct from 0::bigint
+ or (select added from public.stock_report('2020-11-01')) is distinct from 6::bigint
+ or (select user_id from public.stock_report('2020-11-01')) is distinct from '00000000-0000-4000-8000-000000000001'::uuid then
+  raise exception 'later reversal must retain original month and inactive actor';
+ end if;
+ if exists(select 1 from public.stock_report('2020-12-01')) then raise exception 'reversal attributed to later month'; end if;
+end $$;
+reset role;
 update public.profiles set is_active=false where id='00000000-0000-4000-8000-000000000003';
 set local role authenticated;
 do $$ begin
