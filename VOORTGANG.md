@@ -6,7 +6,7 @@ Laatst bijgewerkt: 2026-12-09 (Europe/Amsterdam).
 
 Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De eerste implementatie is gebouwd en technisch gecontroleerd. Draft-PR: https://github.com/Lauwy222/lunarhours/pull/1, branch codex/mvp-validation. Laatste geteste codecommit: 9636279425af546e76073fb15ba99fe68d85bd73. CI run 48416926905 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48416926905.
 
-Eerstvolgende concrete actie: antwoord op de open vraag over het eerste admin-e-mailadres verwerken; daarna hosted Auth/SMTP en Cloudflare-buildvariabelen afronden en handmatige acceptatie uitvoeren volgens docs/ACCEPTATIE.md. Er is nog geen productieaccount gemaakt, geen PR gemerged en geen frontenddeployment bevestigd. Een e-mailadres is gevraagd; geen antwoord ontvangen bij dit checkpoint.
+Eerstvolgende concrete actie: eerste Auth-account voor lauwy222@hotmail.com laten aanmaken via het Supabase-dashboard. Gebruiker bevestigde dit adres; gerichte query op auth.users gaf geen account terug. De beschikbare connector heeft geen Auth-user-aanmaakfunctie en browserbediening is geblokkeerd. Na aanmaak exacte UUID opnieuw opzoeken en uitsluitend dat profiel als actieve admin instellen; daarna hosted Auth/SMTP, Cloudflare en handmatige acceptatie afronden. Nog geen account, uitnodiging, merge of frontenddeployment bevestigd.
 
 ## Afgerond en gecontroleerd
 
@@ -24,10 +24,10 @@ Eerstvolgende concrete actie: antwoord op de open vraag over het eerste admin-e-
 ## Nog open / geblokkeerd
 
 - Hosted Auth: publieke signup en anonymous uit, emailprovider/password login aan, minimum 12 tekens, exacte productie-redirects, TOTP en SMTP controleren. Lokale config verandert hosted instellingen niet.
-- Eerste admin exact identificeren en bootstrappen; gebruiker is gevraagd welk e-mailadres. Nog geen uitnodigingsmail of account aangemaakt.
+- Eerste admin: lauwy222@hotmail.com, door gebruiker bevestigd. Op 9 december gecontroleerd: bestaat nog niet in auth.users. Aanmaak via beveiligde Supabase Auth-beheeromgeving nodig; daarna gericht profiel promoveren. Geen wachtwoord in chat/Git plaatsen.
 - Uitnodigings-/resetmail werkelijk afleveren, volledige manage-users-flow, browserformulier/toetsenbord/mobiele controle, praktijk-CSV >1000 rijen en backupherstel nog uitvoeren.
 - Browsercontrole geblokkeerd: in-app browserroute ontbreekt; computer-use stopte Windows-browser wegens ontbrekende URL-policyhandhaving. Geen alternatieve browserautomatisering om deze beperking heen gebruiken. Geen visuele goedkeuring claimen.
-- Cloudflare Worker lunarhours, domein hrs.lunarcustoms.com, root /, deploy npx wrangler deploy. wrangler.jsonc voert npm run build uit. Build variables VITE_SUPABASE_URL en VITE_SUPABASE_PUBLISHABLE_KEY instellen; zie README. Node 24. Live domein/SPA-routes/effectieve headers nog verifiëren.
+- Cloudflare Worker lunarhours, domein hrs.lunarcustoms.com, root /, deploy npx wrangler deploy. wrangler.jsonc voert npm run build uit. Build variables VITE_SUPABASE_URL en VITE_SUPABASE_PUBLISHABLE_KEY instellen; zie README. Node 24. Live domein/SPA-routes/effectieve headers nog verifi�ren.
 - Geen betaalde infrastructuur activeren en geen echte teamgegevens voor tests. Categorieen/gewichten, bewaarbeleid en herstelprocedure voor gebruik bevestigen.
 
 ## Werkboom, processen en hervatten
@@ -48,4 +48,7 @@ Eerstvolgende concrete actie: antwoord op de open vraag over het eerste admin-e-
 - 9 december: beperkte backendgrants na expliciete toestemming toegepast; whitespace-only omschrijvingen server-side geblokkeerd; pure datamodellen/paginering afgesplitst; routes lazy geladen; bron geformatteerd; README/acceptatie/CI toegevoegd.
 - 9 december avond: PR #1 gemaakt. CI vond emailprovider-configfout en kwetsbare dependencies. Beide hersteld; finale CI groen (28 unit + 6 Auth/concurrency tests + SQL + volledige audit). Eerdere approval-review usage-limit is opgelost na hervatting; SQL-herhaling via dezelfde toegestane tool geslaagd.
 
+- 9 december: adminadres ontvangen en bestaan gecontroleerd; geen bestaand account. Geen Auth-aanmaakcapability beschikbaar, browserblokkade blijft. Adres en concrete handmatige vervolgstap vastgelegd; geen uitnodiging verstuurd.
+
 Werk dit bestand na elke betekenisvolle stap bij. Een log is geen toestemming: controleer werkelijke toestand en gebruikersopdracht bij hervatten.
+
