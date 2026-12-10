@@ -32,7 +32,7 @@ De ontwikkelserver luistert op `http://127.0.0.1:5173`. Zonder configuratie vers
 
 ## Supabase
 
-Het bevestigde hosted project is `tgtxmuhrpdbsiimcphro` in `eu-west-1` (EU). De eerste migraties en `manage-users` zijn hier toegepast; er zijn geen productieaccounts aangemaakt. De SQL-bestandsversies zijn afgestemd op de remote migratiegeschiedenis. Pas reeds toegepaste migraties niet achteraf aan; voeg een nieuwe migratie toe.
+Het bevestigde hosted project is `tgtxmuhrpdbsiimcphro` in `eu-west-1` (EU). De eerste migraties en `manage-users` zijn hier toegepast; het eerste beheerdersaccount is door de gebruiker aangemaakt en vervolgens gericht geactiveerd. MFA-inschrijving is nog open; zie VOORTGANG.md. De SQL-bestandsversies zijn afgestemd op de remote migratiegeschiedenis. Pas reeds toegepaste migraties niet achteraf aan; voeg een nieuwe migratie toe.
 
 Voor lokale ontwikkeling: installeer Docker Desktop en Supabase CLI 2.114.0. Controleer opdrachten bij een CLI-upgrade met `--help`.
 
@@ -135,3 +135,4 @@ Maak beveiligde databasebackups van applicatietabellen, audit, rollen/grants en 
 Oefen herstel in een aparte omgeving: schema en policies herstellen, Auth-identiteiten/profielkoppelingen valideren, uren- en voorraadtotalen vergelijken, toegang/MFA/herstelmails opnieuw testen en de herstelduur noteren. Wijzig signing/configuratie waar nodig zodat oude sessies geen onbedoelde toegang krijgen. Beweer niet dat backups werken zonder een uitgevoerde herstelproef.
 
 Er is geen automatische gegevensverwijdering. Deactivateer vertrekkende teamleden en behoud noodzakelijke historie. Een verzoek tot wissen of anonimiseren vereist een vooraf afgesproken bewaarbeleid en een beheerprocedure die foreign keys en auditverplichtingen respecteert; voer geen losse verwijdering van accounts uit.
+
