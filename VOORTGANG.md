@@ -4,7 +4,7 @@ Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-Cloudsessie · #26. De gebruiker bevestigde de hele roadmap. Getest: handmatige hervatting op de bestaande #3-branch, vergelijking met de remote commit en precies één open PR (#27). Procedure in docs/CODEX-CLOUD.md. Nu open: verificatie van reasoning effort in de accountinterface, onafhankelijke review en daadwerkelijke native quota-hervatting. #4-herstelproef staat in PR #29, #5-profielinstellingen in PR #28.
+Cloudsessie · #26. De gebruiker bevestigde de hele roadmap. Getest: handmatige hervatting op de bestaande #3-branch, vergelijking met de remote commit en precies één open PR (#27). Procedure in docs/CODEX-CLOUD.md. Model van de uitvoerende run: GPT-6.2 Astra, High bevestigd door de gebruiker. Onafhankelijke review en daadwerkelijke native quota-hervatting blijven open. #4-herstelproef staat in PR #29, #5-profielinstellingen in PR #28.
 
 Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 
