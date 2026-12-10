@@ -2,7 +2,7 @@
 
 Interne uren- en voorraadregistratie voor Lunar Customs. React, TypeScript, Vite en Supabase; hosting als Cloudflare Worker met static assets. Een organisatie, een repository, twee rollen.
 
-De eerste MVP-implementatie is aanwezig. **Nog niet productieklaar:** de acceptatiecontrole in [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md) moet worden afgerond, inclusief uitnodigings-/resetmails en schermcontrole. Zie [VOORTGANG.md](VOORTGANG.md) voor de laatst aantoonbaar gecontroleerde stand.
+De MVP staat op [hrs.lunarcustoms.com](https://hrs.lunarcustoms.com). Cloudflare-deployment en HTTP-controle van routes/headers zijn op 10 december 2026 geslaagd. **Nog niet productieklaar:** de acceptatiecontrole in [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md) moet worden afgerond, inclusief uitnodigings-/resetmails en schermcontrole. Zie [VOORTGANG.md](VOORTGANG.md) voor de laatst aantoonbaar gecontroleerde stand.
 
 ## Functionaliteit
 
@@ -32,7 +32,7 @@ De ontwikkelserver luistert op `http://127.0.0.1:5173`. Zonder configuratie vers
 
 ## Supabase
 
-Het bevestigde hosted project is `tgtxmuhrpdbsiimcphro` in `eu-west-1` (EU). De eerste migraties en `manage-users` zijn hier toegepast; het eerste beheerdersaccount is door de gebruiker aangemaakt en vervolgens gericht geactiveerd. MFA-inschrijving is nog open; zie VOORTGANG.md. De SQL-bestandsversies zijn afgestemd op de remote migratiegeschiedenis. Pas reeds toegepaste migraties niet achteraf aan; voeg een nieuwe migratie toe.
+Het bevestigde hosted project is uit het Supabase-dashboard in `eu-west-1` (EU). De eerste migraties en `manage-users` zijn hier toegepast; het eerste beheerdersaccount is door de gebruiker aangemaakt en vervolgens gericht geactiveerd. MFA-inschrijving is nog open; zie VOORTGANG.md. De SQL-bestandsversies zijn afgestemd op de remote migratiegeschiedenis. Pas reeds toegepaste migraties niet achteraf aan; voeg een nieuwe migratie toe.
 
 Voor lokale ontwikkeling: installeer Docker Desktop en Supabase CLI 2.114.0. Controleer opdrachten bij een CLI-upgrade met `--help`.
 
@@ -49,7 +49,7 @@ Voor een nieuw hosted project: maak eerst een backup indien er gegevens bestaan,
 
 ### Hosted Auth-instellingen voor ingebruikname
 
-Controleer deze in het Supabase-dashboard voordat teamleden worden uitgenodigd:
+Controleer deze in het Supabase-dashboard voordat teamleden worden uitgenodigd. Op 10 december rapporteerde de publieke Auth-config nog `disable_signup=false`: zet publieke signup uit; de emailprovider stond correct aan en anonymous sign-in uit.
 
 | Instelling                               | Waarde                                                       |
 | ---------------------------------------- | ------------------------------------------------------------ |
@@ -91,11 +91,11 @@ Worker: **`lunarhours`**, domein: **`hrs.lunarcustoms.com`**, repositoryroot: `/
 
 `wrangler.jsonc` bevat `build.command = npm run build`; daardoor werkt de opgegeven deployopdracht `npx wrangler deploy` ook wanneer Cloudflare's aparte Build command leeg is. Als je een aparte buildstap instelt, gebruik `npm run build`; voorkom een onbedoelde dubbele build door dan de Wrangler-buildstap af te stemmen.
 
-Stel bij **Build variables** in (dit zijn buildvariabelen, geen uitsluitend runtime-variabelen):
+Onderstaande **Build variables** zijn op 10 december 2026 ingesteld voor productie en previews, samen met `NODE_VERSION=24` (geen uitsluitend runtime-variabelen):
 
 | Variabele                       | Waarde                                              |
 | ------------------------------- | --------------------------------------------------- |
-| `VITE_SUPABASE_URL`             | `https://tgtxmuhrpdbsiimcphro.supabase.co`          |
+| `VITE_SUPABASE_URL`             | `De project-URL uit het Supabase-dashboard`          |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | De actieve publishable key uit dit Supabase-project |
 
 `lunarhours build token` is de Cloudflare-toegang voor deployment, geen Supabase-sleutel. De lokale `.env.local` staat bewust niet in Git en bereikt Cloudflare niet. Stel het buildplatform in op Node 24. Wrangler wordt door de opgegeven `npx`-deployopdracht opgehaald; verifieer de gebruikte versie in de Cloudflare-buildlog.

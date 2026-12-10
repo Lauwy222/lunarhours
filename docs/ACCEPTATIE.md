@@ -14,8 +14,8 @@ Bron: Urenregistratie_AI_bouwspecificatie_v1.1 (213 regels, 32126 bytes), inclus
 | Maandrapport tegenboeking over maandgrens                      | Geslaagd in SQL-suite: latere maand, oorspronkelijke inactieve persoon en correcte totalen |
 | CSV met meer dan 1000 rijen                                    | Unit-paginering geslaagd; nog een praktijkexport met testdata beoordelen                                             |
 | Mobiel 390px / desktop 1440px                                  | Browserautomatisering geblokkeerd; nog visueel en met toetsenbord beoordelen                                         |
-| Signup uit, 12 tekens, redirects, SMTP, TOTP                   | Lokaal geconfigureerd; hosted instellingen nog te controleren                                                        |
-| Cloudflare-domein, SPA-routes en headers                       | Configuratie aanwezig; online bereikbaarheid en effectieve headers nog te controleren                                |
+| Signup uit, 12 tekens, redirects, SMTP, TOTP                   | Lokaal geconfigureerd; hosted signup staat nog aan (10 december); gebruiker gevraagd dit uit te zetten. Overige hosted instellingen open                                                        |
+| Cloudflare-domein, SPA-routes en headers                       | Live 10 december: /, /login, /auth/callback, /reset-password geven 200/app-HTML; CSP/no-store/DENY/nosniff bevestigd                                |
 | Supabase security advisor                                      | Geen bevindingen na alle vier migraties (9 december 2026)                                       |
 | Kwetsbaarheden in dependencies                                 | Volledige npm audit inclusief dev: 0 kwetsbaarheden, CI run 48416926905                                                                     |
 | Backup/herstel, bewaartermijn, afspraken categorieen/gewichten | Beheerafspraken en herstelproef nog open                                                                             |
