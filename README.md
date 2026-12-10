@@ -15,6 +15,8 @@ De MVP staat op [hrs.lunarcustoms.com](https://hrs.lunarcustoms.com). Cloudflare
 
 ## Lokaal ontwikkelen
 
+Voor een bestaande Codex Cloud-taak staan de controles en hervatstappen in [Ontwikkelen en hervatten in Codex Cloud](docs/CODEX-CLOUD.md).
+
 Gebruik Node 24 (minimaal 22.12) en npm. Versies en integriteitshashes staan in de lockfile.
 
 ```sh
