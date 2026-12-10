@@ -4,7 +4,7 @@ Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-Cloudsessie · #4 op branch `test/4-local-recovery`. De SQL-controles, lokale Chromium-controles en het herstel naar een aparte database zijn uitgevoerd. Auth-records, MFA-factor, uren, voorraad en 16 policies kwamen overeen. Script en CI-stap voor herhaling na de Auth-tests toegevoegd. PR #27 bevat de uitnodigingsfix, PR #28 de persoonlijke Auth-instellingen. Volgende stap: onafhankelijke review, hosted SMTP/redirects en backupacceptatie controleren in de afgesproken omgeving.
+Cloudsessie · #4 op branch `test/4-local-recovery`. De SQL-controles, lokale Chromium-controles en het herstel naar een aparte database zijn uitgevoerd. Auth-records, MFA-factor, uren, voorraad en 16 policies kwamen overeen. Een beheerder exporteerde na echte TOTP-inschrijving in Chromium 1.001 unieke registraties met de juiste totale duur. Script en CI-stap voor herhaling na de Auth-tests toegevoegd. PR #27 bevat de uitnodigingsfix, PR #28 de persoonlijke Auth-instellingen. Volgende stap: onafhankelijke review, hosted SMTP/redirects en backupacceptatie controleren in de afgesproken omgeving.
 
 Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 

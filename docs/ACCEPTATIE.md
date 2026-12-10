@@ -22,7 +22,7 @@ Bron: Urenregistratie_AI_bouwspecificatie_v1.1 (213 regels, 32126 bytes), inclus
 
 ## Cloudcontrole op 10 december
 
-Op de lokale wegwerpstack zijn de SQL-controles geslaagd. In Chromium op 390×844 en 1280×800 zijn de loginpagina, de herstelpagina en de omleiding vanaf een afgeschermde route gecontroleerd. Een synthetisch teamlid kon een werkmoment van 3u30 opslaan en het voorraadoverzicht openen.
+Op de lokale wegwerpstack zijn de SQL-controles geslaagd. In Chromium op 390×844 en 1280×800 zijn de loginpagina, de herstelpagina en de omleiding vanaf een afgeschermde route gecontroleerd. Een synthetisch teamlid kon een werkmoment van 3u30 opslaan en het voorraadoverzicht openen. Een lokale testbeheerder doorliep TOTP-inschrijving en exporteerde februari 2024 via het teamlidfilter. De gedownloade CSV bevatte alle 1.001 verschillende testregistraties, exact 1.001 minuten en één kopregel.
 
 Na de Auth-tests voert `LUNARHRS_TEST_DISPOSABLE=1 bash tests/restore-disposable.sh` een databaseherstel uit in een aparte lokale database. De vergelijking omvat Auth-gebruikers, identiteiten en MFA-factoren, profielen, uren, voorraad, maandgewichten en databasepolicies. De rollen van hetzelfde lokale cluster zijn daarbij beschikbaar. Voor hosted acceptatie zijn de daadwerkelijke backupbron, rol- en Auth-configuratie, Storage-bestanden, bewaartermijn, herstelduur en mailaflevering nog te verifiëren.
 
