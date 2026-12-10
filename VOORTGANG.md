@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+Cloudsessie · Hele roadmap in afhankelijkheidsvolgorde bevestigd. #3 staat in concept-PR #27 (30 unit- en zeven integratietests geslaagd). #4 wacht op gehoste testomgeving en onderzoek naar de Cloudflare-build. #5 gebruikt Supabase Auth voor e-mailwijziging en wachtwoordherstel. Deze branch vanaf main heeft 28 unit- en zeven Auth-integratietests, typecheck, lint, build en SQL-controles doorstaan. Chromium: een teamlid kon inloggen, 3u30 opslaan, voorraad bekijken, een herstelmail in lokale Mailpit ontvangen en een adreswijziging aanvragen. Mobiele en desktop-login getest. De Storage API is gestart en een eigen avatar is vanuit Chromium geüpload en verwijderd. Bij een bevestigde SQL-fout ruimde het profielscherm ook de zojuist geüploade foto op. Volgende stap: onafhankelijke review en gehoste mailaflevering controleren.
+
 Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 
 

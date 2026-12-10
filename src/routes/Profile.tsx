@@ -19,6 +19,66 @@ async function preparePhoto(file: File): Promise<Blob> {
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Foto verwerken is niet gelukt.")), "image/jpeg", 0.85));
   } finally { bitmap.close(); }
 }
+function AccountSettings({ email }: { email: string }) {
+  const [newEmail, setNewEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+
+  async function requestChange(action: "email" | "password") {
+    setBusy(true);
+    setFeedback("");
+    setError("");
+    try {
+      if (action === "email") {
+        const requestedEmail = newEmail.trim();
+        const { data, error } = await supabase.auth.updateUser({ email: requestedEmail }, {
+          emailRedirectTo: window.location.origin,
+        });
+        if (error) throw error;
+        setNewEmail("");
+        setFeedback(data.user?.email?.toLowerCase() === requestedEmail.toLowerCase()
+          ? "Je e-mailadres is bijgewerkt."
+          : "Controleer je oude en nieuwe mailbox voor de bevestiging van je e-mailadres.");
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/reset-password",
+        });
+        if (error) throw error;
+        setFeedback("Controleer je mailbox voor de link om je wachtwoord te wijzigen.");
+      }
+    } catch (failure) {
+      setError(failure instanceof Error && "status" in failure && failure.status === 429
+        ? "De verzendlimiet is bereikt. Probeer het later opnieuw."
+        : "Aanvraag niet bevestigd. Controleer je mailbox voordat je opnieuw probeert.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel form-panel">
+    <h2>Inloggegevens</h2>
+    <p>Huidig e-mailadres: {email}</p>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      void requestChange("email");
+    }}>
+      <label>Nieuw e-mailadres
+        <input type="email" autoComplete="email" required maxLength={254} value={newEmail}
+          disabled={busy} onChange={(event) => setNewEmail(event.target.value)} />
+      </label>
+      <button disabled={busy || !newEmail.trim() || newEmail.trim().toLowerCase() === email.toLowerCase()}>
+        E-mailadres wijzigen
+      </button>
+    </form>
+    <button type="button" disabled={busy} onClick={() => void requestChange("password")}>
+      Wachtwoord wijzigen via e-mail
+    </button>
+    <Notice>{feedback}</Notice>
+    <Notice error>{error}</Notice>
+  </section>;
+}
+
 export function ProfileSettings() {
   const { profile, session, refresh } = useAuth();
   const [name, setName] = useState(profile?.display_name ?? ""), [photo, setPhoto] = useState<Blob | null>(null),
@@ -47,7 +107,18 @@ export function ProfileSettings() {
         if (error) throw error;
       }
       const { error } = await supabase.rpc("update_my_profile", { p_name: name.trim(), p_avatar: path ?? null! });
-      if (error) throw error;
+      if (error) {
+        // A SQLSTATE confirms the transaction rolled back. A lost response can
+        // also follow a commit, in which case the profile still needs the file.
+        if (photo && path && /^[0-9A-Z]{5}$/.test(error.code)) {
+          const cleanup = await supabase.storage.from("profile-photos").remove([path]);
+          if (cleanup.error) {
+            setError(friendlyError(error) + " De nieuwe foto kon niet worden opgeruimd.");
+            return;
+          }
+        }
+        throw error;
+      }
       await refresh(); setPhoto(null); setRemove(false);
       setFeedback("Je profiel is bijgewerkt.");
       if (profile.avatar_path && profile.avatar_path !== path) {
@@ -71,5 +142,6 @@ export function ProfileSettings() {
       <p className="muted">{session?.user.email} · {profile?.role === "admin" ? "Administrator" : "Teamlid"}</p>
       <button className="primary" disabled={busy || !name.trim()}>{busy ? "Bezig…" : "Profiel opslaan"}</button>
     </form>
+    {session?.user.email && <AccountSettings email={session.user.email} />}
   </>;
 }

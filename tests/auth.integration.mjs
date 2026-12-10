@@ -312,10 +312,19 @@ test("last-item concurrency, idempotency, cross-actor conflict and reversal", as
     1,
   );
 });
+test("a member can update their own profile and cannot link another member's avatar", async () => {
+  const other = ok(await service.from("profiles").select("display_name,avatar_path").eq("id", bid).single());
+  ok(await a.rpc("update_my_profile", { p_name: "Updated member", p_avatar: null }));
+  const own = ok(await a.from("profiles").select("display_name,role,is_active").eq("id", aid).single());
+  assert.deepEqual(own, { display_name: "Updated member", role: "member", is_active: true });
+  assert.ok((await a.rpc("update_my_profile", { p_name: "Rejected", p_avatar: bid + "/photo.jpg" })).error);
+  assert.deepEqual(ok(await service.from("profiles").select("display_name,avatar_path").eq("id", bid).single()), other);
+});
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));
   denied(await a.from("profiles").select("*"));
   denied(await a.from("time_entries").select("*"));
+  assert.ok((await a.rpc("update_my_profile", { p_name: "Inactive", p_avatar: null })).error);
   assert.ok(
     (
       await a
