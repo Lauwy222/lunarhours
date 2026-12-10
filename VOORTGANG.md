@@ -1,12 +1,12 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-09 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
 Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De eerste implementatie is gebouwd en technisch gecontroleerd. Draft-PR: https://github.com/Lauwy222/lunarhours/pull/1, branch codex/mvp-validation. Laatste geteste codecommit: 9636279425af546e76073fb15ba99fe68d85bd73. CI run 48416926905 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48416926905.
 
-Eerstvolgende concrete actie: eerste Auth-account voor lauwy222@hotmail.com laten aanmaken via het Supabase-dashboard. Gebruiker bevestigde dit adres; gerichte query op auth.users gaf geen account terug. De beschikbare connector heeft geen Auth-user-aanmaakfunctie en browserbediening is geblokkeerd. Na aanmaak exacte UUID opnieuw opzoeken en uitsluitend dat profiel als actieve admin instellen; daarna hosted Auth/SMTP, Cloudflare en handmatige acceptatie afronden. Nog geen account, uitnodiging, merge of frontenddeployment bevestigd.
+Eerstvolgende concrete actie: hosted Auth/SMTP en Cloudflare-buildvariabelen laten instellen volgens README.md. Eerste beheerder lauwy222@hotmail.com bestaat en is actief als admin; op 10 december opnieuw gecontroleerd. MFA nog niet ingesteld (0 geverifieerde TOTP-factoren). Daarna preview/inloggen/MFA en handmatige acceptatie. Geen merge of frontenddeployment bevestigd; online bereikbaarheid niet vast te stellen via beschikbare webtool.
 
 ## Afgerond en gecontroleerd
 
@@ -24,7 +24,7 @@ Eerstvolgende concrete actie: eerste Auth-account voor lauwy222@hotmail.com late
 ## Nog open / geblokkeerd
 
 - Hosted Auth: publieke signup en anonymous uit, emailprovider/password login aan, minimum 12 tekens, exacte productie-redirects, TOTP en SMTP controleren. Lokale config verandert hosted instellingen niet.
-- Eerste admin: lauwy222@hotmail.com, door gebruiker bevestigd. Op 9 december gecontroleerd: bestaat nog niet in auth.users. Aanmaak via beveiligde Supabase Auth-beheeromgeving nodig; daarna gericht profiel promoveren. Geen wachtwoord in chat/Git plaatsen.
+- Eerste admin voltooid: lauwy222@hotmail.com, UUID b0c35f96-f6ea-4d25-b3e8-e8742c2b17b4, display_name Laurens van der Drift, role admin, is_active true, email bevestigd. Gerichte UPDATE gaf exact een rij terug; daarna opnieuw gelezen. MFA-inschrijving blijft open.
 - Uitnodigings-/resetmail werkelijk afleveren, volledige manage-users-flow, browserformulier/toetsenbord/mobiele controle, praktijk-CSV >1000 rijen en backupherstel nog uitvoeren.
 - Browsercontrole geblokkeerd: in-app browserroute ontbreekt; computer-use stopte Windows-browser wegens ontbrekende URL-policyhandhaving. Geen alternatieve browserautomatisering om deze beperking heen gebruiken. Geen visuele goedkeuring claimen.
 - Cloudflare Worker lunarhours, domein hrs.lunarcustoms.com, root /, deploy npx wrangler deploy. wrangler.jsonc voert npm run build uit. Build variables VITE_SUPABASE_URL en VITE_SUPABASE_PUBLISHABLE_KEY instellen; zie README. Node 24. Live domein/SPA-routes/effectieve headers nog verifi�ren.
@@ -49,6 +49,8 @@ Eerstvolgende concrete actie: eerste Auth-account voor lauwy222@hotmail.com late
 - 9 december avond: PR #1 gemaakt. CI vond emailprovider-configfout en kwetsbare dependencies. Beide hersteld; finale CI groen (28 unit + 6 Auth/concurrency tests + SQL + volledige audit). Eerdere approval-review usage-limit is opgelost na hervatting; SQL-herhaling via dezelfde toegestane tool geslaagd.
 
 - 9 december: adminadres ontvangen en bestaan gecontroleerd; geen bestaand account. Geen Auth-aanmaakcapability beschikbaar, browserblokkade blijft. Adres en concrete handmatige vervolgstap vastgelegd; geen uitnodiging verstuurd.
+
+- 10 december: gebruiker meldde accountaanmaak DONE. Exact account gecontroleerd en gericht gepromoveerd/geactiveerd; vervolgcontrole bevestigt admin/actief/email bevestigd, nog 0 verified TOTP. Laatste PR-checkpoint cd5c86127a25f2e03ffcd8010f81c483d99389ac heeft groene CI run 48418283867. Geen Cloudflare-beheertool of hosted Auth-configtool beschikbaar. Browserblokkade blijft. Publieke publishable key opnieuw geverifieerd; dashboardstappen aan gebruiker gegeven.
 
 Werk dit bestand na elke betekenisvolle stap bij. Een log is geen toestemming: controleer werkelijke toestand en gebruikersopdracht bij hervatten.
 
