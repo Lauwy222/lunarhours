@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+Cloudsessie 10 december · #3 · `fix/3-consecutive-invitations` vanaf `54f5276`. 25 open issues gecontroleerd. De Edge Function onderscheidt bestaande accounts, verzendlimieten, geweigerde ontvangers en onbevestigde activatie. Accountbeheer ververst het overzicht ook na fouten. Typecheck, lint, 30 unit tests, productiebuild en npm audit geslaagd. Regressietest toegevoegd voor drie opeenvolgende uitnodigingen en een retry van een gedeactiveerd account; controle in lokale wegwerpstack en GitHub CI volgt. Hosted SMTP/aflevering en productieacceptatie (#4) staan open.
+
 Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 
 

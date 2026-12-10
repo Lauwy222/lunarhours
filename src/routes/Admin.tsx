@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useState, type FormEvent } from "react";
 import { allPages, friendlyError, supabase } from "../data/client";
 import { useAuth } from "../auth/AuthProvider";
@@ -23,6 +24,10 @@ async function accountsAction(
     "manage-users",
     { body },
   );
+  if (error instanceof FunctionsHttpError) {
+    const details = await error.context.json().catch(() => null);
+    if (typeof details?.message === "string") throw new Error(details.message);
+  }
   if (error || !data)
     throw new Error(
       "Accountactie niet bevestigd. Controleer het overzicht voordat je opnieuw probeert. Controleer bij uitnodigen ook de e-mailconfiguratie.",
@@ -57,10 +62,10 @@ export function Users() {
       setFeedback(result.message);
       setName("");
       setEmail("");
-      state.reload();
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      state.reload();
       setBusy(false);
     }
   }
@@ -82,10 +87,10 @@ export function Users() {
         user_id: id,
       });
       setFeedback(result.message);
-      state.reload();
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      state.reload();
       setBusy(false);
     }
   }
@@ -106,7 +111,8 @@ export function Users() {
         description="Nodig teamleden uit en beheer hun toegang. Historische uren blijven behouden."
       />
       <Notice>{feedback}</Notice>
-      <Notice error>{error || state.error}</Notice>
+      <Notice error>{error}</Notice>
+      <Notice error>{state.error}</Notice>
       <form className="panel form-panel" onSubmit={invite}>
         <h2>Teamlid uitnodigen</h2>
         <div className="form-row">

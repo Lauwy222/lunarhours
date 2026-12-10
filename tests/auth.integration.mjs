@@ -211,6 +211,34 @@ test("admin AAL1 is blocked; verified TOTP produces actual AAL2 access", async (
   assert.equal(ok(await admin.from("profiles").select("id")).length, 3);
   assert.equal(ok(await admin.from("time_entries").select("id")).length, 1);
 });
+test("an AAL2 admin can invite three different members and retries preserve existing accounts", async () => {
+  const invite = (client, email, name) => client.functions.invoke("manage-users", {
+    body: { action: "invite", email, name },
+  });
+  const emails = Array.from({ length: 3 }, () => `invite-${randomUUID()}@lunarhrs.test`);
+  for (const client of [a, adminAal1]) {
+    const { error } = await invite(client, emails[0], "Unauthorized");
+    assert.equal(error?.context?.status, 403);
+  }
+  for (const [index, email] of emails.entries()) {
+    ok(await invite(admin, email, `Invited member ${index}`));
+  }
+  const accounts = ok(await service.auth.admin.listUsers()).users;
+  for (const [index, email] of emails.entries()) {
+    const matches = accounts.filter((user) => user.email === email);
+    assert.equal(matches.length, 1);
+    const profile = ok(await service.from("profiles").select("display_name,is_active,role")
+      .eq("id", matches[0].id).single());
+    assert.deepEqual(profile, { display_name: `Invited member ${index}`, is_active: true, role: "member" });
+  }
+  const id = accounts.find((u) => u.email === emails[0]).id;
+  ok(await service.from("profiles").update({ is_active: false }).eq("id", id));
+  const retry = await invite(admin, emails[0].toUpperCase(), "Duplicate");
+  assert.equal(retry.error?.context?.status, 409);
+  assert.match((await retry.error.context.json()).message, /bestaat al/);
+  const profile = ok(await service.from("profiles").select("display_name,is_active").eq("id", id).single());
+  assert.deepEqual(profile, { display_name: "Invited member 0", is_active: false });
+});
 test("simultaneous overlapping inserts accept exactly one request", async () => {
   const fields = {
     user_id: aid,
