@@ -107,7 +107,18 @@ export function ProfileSettings() {
         if (error) throw error;
       }
       const { error } = await supabase.rpc("update_my_profile", { p_name: name.trim(), p_avatar: path ?? null! });
-      if (error) throw error;
+      if (error) {
+        // A SQLSTATE confirms the transaction rolled back. A lost response can
+        // also follow a commit, in which case the profile still needs the file.
+        if (photo && path && /^[0-9A-Z]{5}$/.test(error.code)) {
+          const cleanup = await supabase.storage.from("profile-photos").remove([path]);
+          if (cleanup.error) {
+            setError(friendlyError(error) + " De nieuwe foto kon niet worden opgeruimd.");
+            return;
+          }
+        }
+        throw error;
+      }
       await refresh(); setPhoto(null); setRemove(false);
       setFeedback("Je profiel is bijgewerkt.");
       if (profile.avatar_path && profile.avatar_path !== path) {
