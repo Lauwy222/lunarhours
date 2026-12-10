@@ -46,5 +46,9 @@ jobs:
         run: npm run test:auth
         env:
           LUNARHRS_TEST_DISPOSABLE: "1"
+      - name: Restore disposable database and compare synthetic records
+        run: bash tests/restore-disposable.sh
+        env:
+          LUNARHRS_TEST_DISPOSABLE: "1"
       - if: always() && steps.supabase.outcome == 'success'
         run: supabase stop --no-backup
