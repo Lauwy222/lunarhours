@@ -1,15 +1,50 @@
 name: Checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm audit --audit-level=high
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        id: supabase
+        with:
+          version: 2.114.0
+      - run: supabase start --exclude studio,realtime,storage-api,imgproxy,logflare,vector,supavisor
+      - name: SQL policies and constraints
+        run: docker exec -i supabase_db_lunarhours psql -U postgres -d postgres --set ON_ERROR_STOP=1 < tests/database.sql
+      - name: Prepare local Auth test configuration
+        run: |
+          mkdir -p .tmp
+          supabase status -o json > .tmp/local-status.json
+      - name: Real Auth tokens, MFA and concurrent writes
+        run: npm run test:auth
+        env:
+          LUNARHRS_TEST_DISPOSABLE: "1"
+      - if: always() && steps.supabase.outcome == 'success'
+        run: supabase stop --no-backup

@@ -1,70 +1,63 @@
-# LUNARHRS — voortgang en overdracht
+# LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-08 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
 
-## Actuele opdracht
+## Actuele opdracht en hervatpunt
 
-Start bouw LUNARHRS volgens Urenregistratie_AI_bouwspecificatie_v1.1.md. Gebruiker gaf opdracht: start.
+Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 
-## Lopend checkpoint - bouw gestart
 
-- Specificatie volledig gelezen (213 regels) uit bestand libfile_9891ceedc6708191959e2fcd4b99a066.
-- Stack: React/TypeScript/Vite, Supabase Auth/PostgreSQL/RLS, een Edge Function, Cloudflare static assets.
-- Scope: eigen uren, categorieen, admin MFA, audit, teamrapportage/CSV, maandgewichten/restcenten, voorraad met atomaire mutaties en tegenboekingen.
-- Eerstvolgende actie: projectbasis en SQL opzetten; databasebeveiliging testen voor schermen aansluiten.
-- Supabase-project contact@lunarcustoms.com (tgtxmuhrpdbsiimcphro, eu-west-1) door gebruiker bevestigd voor schema-installatie. Geen bestaande tabellen of Auth-accounts bij inspectie.
-- Cloudflare Worker door gebruiker aangemaakt: lunarhours; domein hrs.lunarcustoms.com; deploy npx wrangler deploy; root /. Wrangler bouwt vooraf met npm run build.
-- Node 24.11.0, npm 11.18.0, Python 3.12 beschikbaar. Docker geinstalleerd maar daemon niet gestart. npm registrybereikbaarheid wordt onderzocht.
-- Eerdere stand hieronder betreft de eerste notulistenopdracht en wordt vervangen bij volgende overdracht.
+Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De MVP staat op https://hrs.lunarcustoms.com. PR #1 is gemerged in main: f93c0b194012b69111464524cf7e3b5b985a7b88. GitHub CI run 48535555928 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48535555928.
 
-## Huidige stand
+Eerstvolgende actie: gebruiker laat publieke Supabase-signup uitschakelen; daarna openbare Auth-settings opnieuw controleren. Op 10 december gaf GET /auth/v1/settings disable_signup=false, email=true en anonymous_users=false. De Supabase-connector kan hosted Auth-configuratie niet wijzigen. Gebruiker is gevraagd signup uit te zetten en de emailprovider aan te laten. Vervolgens eigenaar laten inloggen/MFA inschrijven en hosted redirects/SMTP en handmatige acceptatie afronden. Deployment is bewezen; volledige productieacceptatie nog niet.
 
-- Afgerond: `AGENTS.md` bevat de verplichte notulistenrol en afspraken voor regelmatige checkpoints en overdracht.
-- Afgerond: dit voortgangsbestand is aangemaakt als blijvend projectgeheugen.
-- Bij eerste inspectie bevatte de werkmap alleen `.git`; er waren geen projectbestanden en de branch `main` had nog geen commits.
-- Git-remote: `origin` verwijst naar `https://github.com/Lauwy222/lunarhours.git`.
-- Er is in deze sessie geen applicatie gebouwd, geen commit gemaakt en niets gepusht of uitgerold.
+## Deployment en configuratie
 
-## Hervatpunt
+- Cloudflare-account [opzoeken via Cloudflare-accountlijst]; bestaande Worker lunarhours, script-tag [opzoeken via Worker-metadata].
+- Bestaande GitHub Builds-koppeling Lauwy222/lunarhours, main, root /, deploy npx wrangler deploy behouden. Wrangler voert npm run build uit; apart Build command blijft leeg.
+- Publieke VITE_SUPABASE_URL/VITE_SUPABASE_PUBLISHABLE_KEY en NODE_VERSION=24 ingesteld voor productie en previews. Geen geheime frontendvariabelen.
+- Build [succesvolle productiebuild van 10 december] succesvol voor mergecommit f93c0b1. Node 24.24.0, Wrangler 4.172.1, npm clean-install, 0 auditbevindingen, productiebuild en upload geslaagd.
+- Actieve Worker-versie [versie van de gecontroleerde productiebuild] (100% verkeer), deployment [deployment van 10 december 12:28]; 10 december 12:28 Amsterdam. Custom domain hrs.lunarcustoms.com staat enabled en verwijst naar lunarhours.
+- HTTP-controle: /, /login, /auth/callback en /reset-password geven 200 met de app-HTML. CSP, no-store, DENY en nosniff effectief aanwezig. Productie-JS bevat de juiste publieke Supabase-configuratie.
+- Cloudflare voegt een inline JavaScript Detection-script aan HTML toe. De strikte CSP laat geen inline scripts toe; de eigen app gebruikt externe modules. Geen zonebrede instellingen gewijzigd; browsercontrole blijft open.
+- Wrangler wordt momenteel door npx opgehaald, niet project-lokaal gepind. Voor reproduceerbaarheid later met lockfile vastzetten en CI opnieuw uitvoeren.
 
-1. Lees `AGENTS.md` en dit bestand.
-2. Controleer de huidige bestanden en `git status --short`; bestanden kunnen na dit checkpoint gewijzigd zijn.
-3. De notulistenopdracht is afgerond. Volg de volgende gebruikersopdracht; er staat nog geen concrete bouwopdracht open in deze sessie.
-4. Als de gebruiker wil beginnen met bouwen: lees eerst de actuele bouwspecificatie en leg de afgesproken eerste bouwstap hier vast.
+## Afgerond en gecontroleerd
 
-## Besluiten en afspraken
+- React/TypeScript/Vite, Nederlandse responsive schermen: login/reset/MFA, eigen uren, klant/intern/prive, teamdashboard/CSV, maandgewichten/verdeling, voorraad en adminbeheer.
+- SQL: zeven RLS-tabellen, live rol/status/MFA-checks, kolomgrants, overlapconstraint, audit, transactionele voorraad-RPC met idempotentie/eenmalige tegenboeking.
+- Supabase project (identificatie via het Supabase-dashboard) (EU, het bevestigde Lunar Customs-project) expliciet bevestigd. Migraties: 20261208230007_lunarhrs_core, 20261208230226_restrict_default_trigger, 20261209132327_account_service_grants, 20261209132834_trim_entry_whitespace.
+- Expliciet toegestane service_role SELECT op profiles en uitsluitend UPDATE display_name/is_active toegepast; UPDATE role en anon SELECT blijven geblokkeerd.
+- Edge Function manage-users v1 gedeployd. Valideert getUser/getClaims, live actieve adminrol en AAL2 voordat service-role client ontstaat. Gateway verify_jwt=false; functie verzorgt verificatie.
+- 28 unit tests, typecheck, lint en productiebuild geslaagd. tests/database.sql geslaagd in hosted rollback voordat er accounts waren en in verse CI-stack: RLS/MFA/deactivatie/overlap/audit/grants/voorraad. Latere tegenboeking telt bij oorspronkelijke maand en oorspronkelijke inactieve persoon.
+- 6 echte Auth/JWT/TOTP-tests in wegwerp-CI-stack geslaagd: signup/anoniem geblokkeerd, memberisolatie/rolmanipulatie, AAL1 versus AAL2, gelijktijdige overlap, laatste voorraaditem/retries/tegenboeking en deactivatie met oud JWT. Nooit tegen hosted productie uitvoeren.
+- Supabase security advisor na vier migraties: geen bevindingen (9 december). Volledige npm audit inclusief dev: 0 kwetsbaarheden op laatste CI.
+- Eerste beheerder het bevestigde eigenaarsaccount, UUID [uitsluitend opzoeken in beveiligd accountbeheer]: display_name Laurens van der Drift, role admin, is_active true, email bevestigd. Gerichte UPDATE en aparte vervolgcontrole. Op 10 december nog 0 geverifieerde TOTP-factoren. Nieuwe profielen standaard inactief member.
 
-- De uitvoerende agent houdt zelf de notulen bij; er draait geen aparte permanente notulist op de achtergrond.
-- Checkpoints worden tijdens het werk geschreven, niet pas wanneer tokens bijna op zijn.
-- Projectbestanden en dit log horen bij de bestaande Git-repository.
-- Dit bestand bewaart voldoende context om verder te werken, geen volledig gesprek en geen geheimen.
+## Nog open
 
-## Actief werk en blokkades
+- Hosted signup uitschakelen; minimum 12 tekens, exacte productie-redirects, TOTP en SMTP controleren. Lokale config verandert hosted instellingen niet.
+- Eigenaar logt in en stelt MFA in. Wachtwoorden, resetcodes of TOTP-geheimen niet opvragen/opnemen.
+- Uitnodigings-/resetmail echt afleveren; volledige manage-users-flow, browserformulier/toetsenbord/mobiel, praktijk-CSV >1000 rijen en backupherstel.
+- Browsercontrole geblokkeerd: in-app browserroute ontbreekt; Windows computer-use stopte wegens ontbrekende URL-policyhandhaving. Geen alternatieve browserautomatisering om deze beperking heen.
+- Geen betaalde infrastructuur activeren en geen echte teamgegevens voor tests. Categorieen/gewichten, bewaarbeleid en herstelprocedure voor gebruik bevestigen.
 
-- Geen actieve implementatie of lopende processen.
-- Geen blokkade voor de huidige opdracht.
+## Werkboom en hervatten
 
-## Verificatie
+- Remote main bevat de geteste code en merge. Lokale .git bleef main op a7aa7db6e9fd32d5e74e54ae871925f2da2563a5; werkboom bevat de gepubliceerde veranderingen. NIET blind resetten/overschrijven of alle veranderingen opnieuw publiceren. Lees remote head en git status.
+- Dit checkpoint wijzigt uitsluitend README.md, docs/ACCEPTATIE.md en dit log; codebewijs blijft bovengenoemde groene mergecommit/run. Documentatiecommit kan automatisch een identieke Cloudflare-build starten.
+- Lokaal node_modules bevat eerdere dependencyversies; nieuwe lockfile is op Linux CI getest. Na netwerkherstel npm ci voor lokale ontwikkeling. Shell-HTTP naar live domein en Supabase werkt inmiddels; eerdere npm-DNS/Dockerproblemen niet als opgelost aannemen.
+- .tmp bevat genegeerde cachehulpmiddelen. Tijdelijke dependency-refresh workflow is verwijderd. Lokale .env.local bevat uitsluitend publieke configuratie.
+- Supabase CLI 2.114.0 aanwezig via npm-cache; SUPABASE_TELEMETRY_DISABLED=1 gebruiken. Pad C:/Users/lauwy/AppData/Local/npm-cache/_npx/aa8e5c70f9d8d161/node_modules/@supabase/cli-windows-x64/bin/supabase.exe.
+- Lokale auth.enable_signup=false; auth.email.enable_signup=true houdt bij deze CLI email/password login aan. Beide false blokkeerde login; echte CI-test bewijst nu login werkt en signup geblokkeerd blijft.
+- tests/auth.integration.mjs weigert hosted URLs/bestaande profielen en vereist LUNARHRS_TEST_DISPOSABLE=1.
 
-- Werkmap en Git-remote geïnspecteerd; lege beginstand bevestigd.
-- `rg` is niet beschikbaar in deze omgeving; gebruik zo nodig PowerShell `Get-ChildItem` en `Select-String` voor zoekacties.
-- Alleen documentatie gewijzigd; geen applicatietests van toepassing.
+## Besluiten en compact log
 
-## Chronologisch log
+- Bron volledig gelezen: libfile_9891ceedc6708191959e2fcd4b99a066; nieuwe kopie libfile_5792fb30260c819186be93ec9d0b721f identiek, 213 regels/32126 bytes.
+- 8/9 december: notulist ingesteld, MVP/backend gebouwd, migraties/Edge Function toegepast, beperkte grants na toestemming, tests en beveiligingsverbeteringen.
+- 9 december: PR #1. CI vond emailprovider-configfout en kwetsbare dependencies; hersteld. Codecommit 9636279 en latere documentatieheads groen.
+- 10 december: gebruiker meldde accountaanmaak DONE. Exact account gepromoveerd/geactiveerd; nog geen MFA.
+- 10 december: gebruiker koppelde Cloudflare en gaf opdracht verder te gaan. Buildconfig ingesteld, groene PR gemerged, succesvolle live deployment en HTTP-controles. Signup bleek nog ingeschakeld; gerichte handmatige actie gevraagd.
 
-### 2026-12-08 — Notulist toegevoegd
-
-- Verzoek: voortgang bewaren om na een tokenlimiet te weten waar verder te gaan.
-- Toegevoegd: `AGENTS.md` en `VOORTGANG.md`.
-- Resultaat: vaste werkwijze voor sessiestart, tussentijdse checkpoints en overdracht.
-- Volgende actie: volgende concrete gebruikersopdracht verwerken.
-
-## Checkpointformaat voor vervolgwerk
-
-Gebruik bij betekenisvolle stappen een korte vermelding met:
-
-- Datum en stap.
-- Opdracht en status: afgerond / bezig / gepland / geblokkeerd.
-- Gewijzigde bestanden en relevante besluiten met reden.
-- Uitgevoerde controles en hun resultaat, inclusief wat nog niet is getest.
-- Open punten, eventuele lopende processen en eerstvolgende concrete actie.
+Werk dit bestand na elke betekenisvolle stap bij. Een log is geen toestemming: controleer werkelijke toestand en gebruikersopdracht bij hervatten.

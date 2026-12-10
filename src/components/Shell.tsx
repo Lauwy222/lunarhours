@@ -1,22 +1,124 @@
-import { useState } from 'react';
-import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider';
-import { Loading, Notice } from './ui';
+import { useState } from "react";
+import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
+import { Loading, Notice } from "./ui";
+import { Avatar } from "./Avatar";
 
 export function Guard({ admin = false }: { admin?: boolean }) {
-  const { session, profile, aal, loading, failed, recovery, refresh, logout } = useAuth();
-  const [error, setError] = useState('');
+  const { session, profile, aal, loading, failed, recovery, refresh, logout } =
+    useAuth();
+  const [error, setError] = useState("");
   if (loading) return <Loading />;
   if (!session) return <Navigate to="/login" replace />;
   if (recovery) return <Navigate to="/reset-password" replace />;
-  if (failed || !profile) return <div className="auth-card"><h1>{failed ? 'Verbinding onderbroken' : 'Geen toegang'}</h1><p>{failed ? 'Je accountgegevens konden niet worden geladen.' : 'Je account is nog niet geactiveerd of is gedeactiveerd. Neem contact op met de beheerder.'}</p><Notice error>{error}</Notice><button onClick={() => void refresh()}>Opnieuw controleren</button><button className="text-button" onClick={() => void logout().catch(() => setError('Uitloggen mislukt. Probeer opnieuw.'))}>Uitloggen</button></div>;
-  if (profile.role === 'admin' && aal !== 'aal2') return <Navigate to="/mfa" replace />;
-  if (admin && profile.role !== 'admin') return <Navigate to="/" replace />;
+  if (failed || !profile || !profile.is_active)
+    return (
+      <div className="auth-card">
+        <h1>{failed ? "Verbinding onderbroken" : "Geen toegang"}</h1>
+        <p>
+          {failed
+            ? "Je accountgegevens konden niet worden geladen."
+            : "Je account is nog niet geactiveerd of is gedeactiveerd. Neem contact op met de beheerder."}
+        </p>
+        <Notice error>{error}</Notice>
+        <button onClick={() => void refresh()}>Opnieuw controleren</button>
+        <button
+          className="text-button"
+          onClick={() =>
+            void logout().catch(() =>
+              setError("Uitloggen mislukt. Probeer opnieuw."),
+            )
+          }
+        >
+          Uitloggen
+        </button>
+      </div>
+    );
+  if (profile.role === "admin" && aal !== "aal2")
+    return <Navigate to="/mfa" replace />;
+  if (admin && profile.role !== "admin") return <Navigate to="/" replace />;
   return <Outlet key={`${profile.id}-${profile.role}`} />;
 }
 export function Shell() {
   const { profile, logout } = useAuth();
-  const [error, setError] = useState('');
-  const admin = profile?.role === 'admin';
-  return <div className="app-shell"><aside className="sidebar"><Link className="brand" to="/">LUNAR<span>HRS</span><i>●</i></Link><div className="workspace-label">LUNAR CUSTOMS <span>TEAMPORTAAL</span></div><nav aria-label="Hoofdnavigatie"><p className="nav-label">MIJN WERK</p><NavLink end to="/">◷ <span>Mijn uren</span></NavLink><NavLink to="/entries/new">＋ <span>Uren toevoegen</span></NavLink><NavLink to="/stock">▤ <span>Verbruik & voorraad</span></NavLink>{admin && <><p className="nav-label">BEHEER</p><NavLink end to="/admin">◉ <span>Teamoverzicht</span></NavLink><NavLink to="/admin/entries">≡ <span>Alle uren</span></NavLink><NavLink to="/admin/weights">％ <span>Verdeling</span></NavLink><NavLink to="/admin/stock">▦ <span>Voorraadbeheer</span></NavLink><NavLink to="/admin/users">♙ <span>Gebruikers</span></NavLink><NavLink to="/admin/audit">↺ <span>Historie</span></NavLink></>}</nav><div className="sidebar-bottom"><div className="avatar">{profile?.display_name.slice(0, 1)}</div><div><strong>{profile?.display_name}</strong><small>{admin ? 'Administrator' : 'Teamlid'}</small></div><button title="Uitloggen" aria-label="Uitloggen" onClick={() => void logout().catch(() => setError('Uitloggen is niet gelukt. Probeer het opnieuw.'))}>↗</button></div></aside><main className="main"><div className="topline"><span>INTERNE WERKPLAATS</span><span className="status-dot">Lunar Customs</span></div><Notice error>{error}</Notice><Outlet /><footer>LUNARHRS <span>Gemaakt voor het werk achter de schermen.</span></footer></main></div>;
+  const [error, setError] = useState("");
+  const admin = profile?.role === "admin";
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link className="brand" to="/">
+          LUNAR<span>HRS</span>
+          <i>●</i>
+        </Link>
+        <div className="workspace-label">
+          LUNAR CUSTOMS <span>TEAMPORTAAL</span>
+        </div>
+        <nav aria-label="Hoofdnavigatie">
+          <p className="nav-label">MIJN WERK</p>
+          <NavLink end to="/">
+            ◷ <span>Mijn uren</span>
+          </NavLink>
+          <NavLink to="/entries/new">
+            ＋ <span>Uren toevoegen</span>
+          </NavLink>
+          <NavLink to="/stock">
+            ▤ <span>Verbruik & voorraad</span>
+          </NavLink>
+          <NavLink to="/profile"><span>Mijn profiel</span></NavLink>
+          {admin && (
+            <>
+              <p className="nav-label">BEHEER</p>
+              <NavLink end to="/admin">
+                ◉ <span>Teamoverzicht</span>
+              </NavLink>
+              <NavLink to="/admin/entries">
+                ≡ <span>Alle uren</span>
+              </NavLink>
+              <NavLink to="/admin/weights">
+                ％ <span>Verdeling</span>
+              </NavLink>
+              <NavLink to="/admin/stock">
+                ▦ <span>Voorraadbeheer</span>
+              </NavLink>
+              <NavLink to="/admin/users">
+                ♙ <span>Gebruikers</span>
+              </NavLink>
+              <NavLink to="/admin/audit">
+                ↺ <span>Historie</span>
+              </NavLink>
+            </>
+          )}
+        </nav>
+        <div className="sidebar-bottom">
+          <Avatar name={profile?.display_name ?? ""} path={profile?.avatar_path ?? null} />
+          <div>
+            <strong>{profile?.display_name}</strong>
+            <small>{admin ? "Administrator" : "Teamlid"}</small>
+          </div>
+          <button
+            title="Uitloggen"
+            aria-label="Uitloggen"
+            onClick={() =>
+              void logout().catch(() =>
+                setError("Uitloggen is niet gelukt. Probeer het opnieuw."),
+              )
+            }
+          >
+            ↗
+          </button>
+        </div>
+      </aside>
+      <main className="main">
+        <div className="topline">
+          <span>INTERNE WERKPLAATS</span>
+          <span className="status-dot">Lunar Customs</span>
+        </div>
+        <Notice error>{error}</Notice>
+        <Outlet />
+        <footer>
+          LUNARHRS <span>Gemaakt voor het werk achter de schermen.</span>
+        </footer>
+      </main>
+    </div>
+  );
 }
