@@ -1,3 +1,4 @@
+import { existingAccount, invitationError } from "./invitation-error.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 
 const origins = new Set([
@@ -89,18 +90,19 @@ Deno.serve(async (req: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
 
+    async function* accountPages() {
+      for (let page = 1; ; page++) {
+        const { data, error } = await service.auth.admin.listUsers({ page, perPage: 500 });
+        if (error) throw error;
+        yield data.users;
+        if (data.users.length < 500) return;
+      }
+    }
+
     if (body.action === "list") {
       const accounts: { id: string; email: string }[] = [];
-      for (let page = 1; ; page++) {
-        const { data, error } = await service.auth.admin.listUsers({
-          page,
-          perPage: 500,
-        });
-        if (error) return reply(500, "Accounts laden is niet gelukt.");
-        accounts.push(
-          ...data.users.map((u) => ({ id: u.id, email: u.email ?? "" })),
-        );
-        if (data.users.length < 500) break;
+      for await (const users of accountPages()) {
+        accounts.push(...users.map((u) => ({ id: u.id, email: u.email ?? "" })));
       }
       return reply(200, "Accounts geladen.", { accounts });
     }
@@ -115,14 +117,20 @@ Deno.serve(async (req: Request) => {
         name.length > 120
       )
         return reply(400, "Controleer naam en e-mailadres.");
+      for await (const users of accountPages()) {
+        if (users.some((u) => u.email?.toLowerCase() === email)) {
+          return reply(existingAccount.status, existingAccount.message);
+        }
+      }
       const invitation = await service.auth.admin.inviteUserByEmail(email, {
-        redirectTo: "https://hrs.lunarcustoms.com/auth/callback",
+        redirectTo: (origins.has(origin) ? origin : "https://hrs.lunarcustoms.com") + "/auth/callback",
       });
-      if (invitation.error || !invitation.data.user)
-        return reply(
-          409,
-          "Uitnodigen is niet gelukt. Controleer of dit account al bestaat en of e-mail is ingesteld.",
-        );
+      if (invitation.error) {
+        const { status, message } = invitationError(invitation.error);
+        return reply(status, message);
+      }
+      if (!invitation.data.user)
+        return reply(502, "Accountaanmaak niet bevestigd. Controleer het overzicht voordat je opnieuw uitnodigt.");
       const id = invitation.data.user.id;
       const activated = await service
         .from("profiles")
@@ -132,14 +140,9 @@ Deno.serve(async (req: Request) => {
         .select("id")
         .single();
       if (activated.error) {
-        await service
-          .from("profiles")
-          .update({ is_active: false })
-          .eq("id", id)
-          .eq("role", "member");
         return reply(
           500,
-          "Account aangemaakt, maar niet geactiveerd. Controleer het inactieve account voordat je heractiveert.",
+          "Account aangemaakt. Activatie niet bevestigd. Controleer het overzicht en heractiveer zo nodig het bestaande teamlid.",
         );
       }
       return reply(200, "Uitnodiging verstuurd.");
