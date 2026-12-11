@@ -1,8 +1,10 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-11 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
+
+11 december · #4 / PR #29. In Chromium gereproduceerd: na HTTP 429 op de herstelmail meldt het inlogscherm ten onrechte dezelfde uitkomst als bij een aangenomen aanvraag. Hersteld in src/auth/pages.tsx en src/auth/passwordRecovery.ts. npm run check geslaagd met 33 unit-tests. In mobiel Chromium zijn via de echte client gesimuleerde 429-, 503-, 404- en 200-antwoorden gecontroleerd. De reacties bij succes en een onbekend account blijven gelijk. Volgende stap: branch-CI en onafhankelijke review; hosted SMTP-acceptatie staat nog open.
 
 Cloudsessie · #4 op branch `test/4-local-recovery`. De SQL-controles, lokale Chromium-controles en het herstel naar een aparte database zijn uitgevoerd. Auth-records, MFA-factor, uren, voorraad en 16 policies kwamen overeen. Een beheerder exporteerde na echte TOTP-inschrijving in Chromium 1.001 unieke registraties met de juiste totale duur. Script en CI-stap voor herhaling na de Auth-tests toegevoegd. PR #27 bevat de uitnodigingsfix, PR #28 de persoonlijke Auth-instellingen. Volgende stap: onafhankelijke review, hosted SMTP/redirects en backupacceptatie controleren in de afgesproken omgeving.
 
