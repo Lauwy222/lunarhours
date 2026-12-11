@@ -73,6 +73,10 @@ describe("publieke configuratie", () => {
       ),
     ).toBe(true);
   });
+  it.each(["https://*.example.com", "https://example.com;unsafe"])(
+    "weigert een host die geen exacte CSP-bron is: %s",
+    (url) => expect(validPublicConfiguration(url, "sb_publishable_test")).toBe(false),
+  );
   it("accepteert uitsluitend anon JWT als lokale ontwikkelsleutel", () => {
     const jwt = (role: string) =>
       `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ role }))}.signature`;

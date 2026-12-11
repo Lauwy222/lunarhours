@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import process from "node:process";
+import { readFileSync } from "node:fs";
 import { validPublicConfiguration } from "./src/lib/configuration.ts";
 
 export default defineConfig(({ mode }) => {
@@ -13,7 +14,24 @@ export default defineConfig(({ mode }) => {
       "Gebruik een geldige Supabase-URL en uitsluitend een publishable key (lokaal eventueel anon).",
     );
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: "cloudflare-headers",
+        generateBundle() {
+          const template = readFileSync(
+            new URL("./config/_headers.template", import.meta.url),
+            "utf8",
+          );
+          const source = url ? ` ${new URL(url).origin}` : "";
+          this.emitFile({
+            type: "asset",
+            fileName: "_headers",
+            source: template.replace("{{SUPABASE_SOURCE}}", source),
+          });
+        },
+      },
+    ],
     build: {
       rolldownOptions: {
         output: {

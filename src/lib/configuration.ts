@@ -5,6 +5,8 @@ export function validPublicConfiguration(
   if (!url || !key) return false;
   try {
     const parsed = new URL(url);
+    // The host is also used as an exact CSP source in the built Worker.
+    if (!/^[a-z0-9.:[\]-]+$/i.test(parsed.hostname)) return false;
     const local =
       parsed.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(parsed.hostname);
