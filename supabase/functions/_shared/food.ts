@@ -13,15 +13,20 @@ export function normalizeBarcode(input: string): string | null {
   const sum = [...canonical].reduce((n, digit, i) => n + Number(digit) * (i % 2 === 0 ? 3 : 1), 0);
   return sum % 10 === 0 ? canonical : null;
 }
-export function classifyFood(tags: unknown): FoodCategory {
+export function catalogCode(gtin: string): string {
+  if (gtin.startsWith("000000")) return gtin.slice(-8);
+  return gtin.startsWith("0") ? gtin.slice(1) : gtin;
+}
+export function classifyFood(tags: unknown, name = ""): FoodCategory {
   const values = Array.isArray(tags) ? tags.filter((t): t is string => typeof t === "string") : [];
   const has = (...words: string[]) => words.some((word) => values.includes(`en:${word}`));
-  if (has("energy-drinks")) return "energy_drink";
+  if (has("energy-drinks") || /\b(energy drinks?|energiedrank|red bull|monster energy)\b/i.test(name)) return "energy_drink";
   if (has("waters", "mineral-waters", "spring-waters")) return "water";
   if (has("coffees", "teas", "coffee-drinks", "iced-teas", "iced-coffees")) return "coffee_tea";
-  if (has("sodas", "soft-drinks", "carbonated-drinks")) return "soft_drink";
+  if (has("sodas", "soft-drinks", "carbonated-drinks", "colas", "lemonades") || /\b(cola|sinas|frisdrank|sprite|fanta)\b/i.test(name)) return "soft_drink";
   if (has("beverages", "drinks")) return "drink";
-  if (has("snacks", "sweet-snacks", "salty-snacks", "biscuits", "chocolates", "crisps")) return "snack";
+  if (has("snacks", "sweet-snacks", "salty-snacks", "biscuits", "chocolates", "crisps") || /\b(chips|koekjes|repen|snickers|chocoladereep|snoep)\b/i.test(name)) return "snack";
+  if (/\b(bronwater|mineraalwater|spa blauw|spa rood)\b/i.test(name)) return "water";
   if (has("foods", "meals", "sandwiches", "fruits", "dairies", "breads", "cereals-and-potatoes", "plant-based-foods")) return "food";
   return "other";
 }
@@ -37,5 +42,5 @@ export function parseFoodResponse(data: unknown, barcode: string): FoodSuggestio
   const quantity = clean(product.quantity);
   if (brand && !name.toLowerCase().includes(brand.toLowerCase())) name = `${brand} ${name}`;
   if (quantity && !name.toLowerCase().includes(quantity.toLowerCase())) name += ` ${quantity}`;
-  return { barcode, name: name.slice(0, 120), category: classifyFood(product.categories_tags), source: "openfoodfacts" };
+  return { barcode, name: name.slice(0, 120), category: classifyFood(product.categories_tags, name), source: "openfoodfacts" };
 }

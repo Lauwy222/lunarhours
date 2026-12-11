@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { normalizeBarcode, parseFoodResponse, type FoodSuggestion } from "../_shared/food.ts";
+import { catalogCode, normalizeBarcode, parseFoodResponse, type FoodSuggestion } from "../_shared/food.ts";
 
 const origins = new Set(["https://hrs.lunarcustoms.com", "http://127.0.0.1:5173", "http://localhost:5173"]);
 const cache = new Map<string, { product: FoodSuggestion | null; expires: number }>();
@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     while (requests.length && requests[0] < Date.now() - 60000) requests.shift();
     if (requests.length >= 10) return reply(429, "Even wachten: productherkenning is tijdelijk beperkt.");
     requests.push(Date.now());
-    const code = barcode.startsWith("0") ? barcode.slice(1) : barcode;
+    const code = catalogCode(barcode);
     const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=code,product_name,product_name_nl,brands,quantity,categories_tags`, {
       headers: { "User-Agent": "LUNARHRS/0.1 (https://hrs.lunarcustoms.com)", Accept: "application/json" },
       signal: AbortSignal.timeout(8000), redirect: "error",

@@ -211,6 +211,60 @@ test("admin AAL1 is blocked; verified TOTP produces actual AAL2 access", async (
   assert.equal(ok(await admin.from("profiles").select("id")).length, 3);
   assert.equal(ok(await admin.from("time_entries").select("id")).length, 1);
 });
+test("only an MFA admin can change another role and changes are audited", async () => {
+  const promote = { p_user: bid, p_role: "admin", p_expected_role: "member" };
+  for (const actor of [a, b, adminAal1]) {
+    assert.ok((await actor.rpc("change_member_role", promote)).error);
+  }
+  const demote = { p_user: bid, p_role: "member", p_expected_role: "admin" };
+  assert.ok((await admin.rpc("change_member_role", { ...demote, p_user: adminId })).error);
+  assert.ok((await admin.rpc("change_member_role", { ...promote, p_role: "owner" })).error);
+  assert.equal(ok(await admin.rpc("change_member_role", promote)).role, "admin");
+  denied(await b.from("stock_products").select("*"));
+  assert.ok((await b.rpc("change_member_role", { ...demote, p_user: adminId })).error);
+  assert.ok((await admin.rpc("change_member_role", promote)).error);
+  assert.equal(ok(await admin.rpc("change_member_role", demote)).role, "member");
+  const rows = ok(await admin.from("profile_role_audit").select("*").eq("user_id", bid));
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.actor_id === adminId && r.old_role !== r.new_role));
+  denied(await b.from("profile_role_audit").select("*"));
+  assert.ok((await admin.from("profile_role_audit").delete().eq("user_id", bid)).error);
+});
+test("private photos and profile changes are limited to the owner", async () => {
+  const photos = (client) => client.storage.from("profile-photos");
+  const path = `${aid}/${randomUUID()}.png`;
+  const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+  const options = { contentType: "image/png" };
+  assert.ok((await photos(b).upload(path, image, options)).error);
+  ok(await photos(a).upload(path, image, options));
+  const update = { p_name: " Testnaam ", p_avatar: path };
+  const saved = ok(await a.rpc("update_my_profile", update));
+  assert.equal(saved.display_name, "Testnaam");
+  assert.equal(saved.avatar_path, path);
+  assert.equal(saved.role, "member");
+  assert.ok((await b.rpc("update_my_profile", update)).error);
+  assert.ok((await adminAal1.rpc("update_my_profile", { ...update, p_avatar: null })).error);
+  assert.ok((await photos(b).download(path)).error);
+  assert.equal(ok(await photos(a).download(path)).size, image.length);
+  assert.ok((await a.rpc("update_my_profile", { p_name: "  ", p_avatar: null })).error);
+  assert.equal(ok(await a.rpc("update_my_profile", { ...update, p_avatar: null })).avatar_path, null);
+  ok(await photos(a).remove([path]));
+  assert.ok((await photos(a).download(path)).error);
+});
+test("product barcodes are validated, unique and restricted to MFA admins", async () => {
+  const product = { p_id: null, p_name: "Test snack", p_unit: "stuk", p_active: true,
+    p_barcode: "3017620422003", p_category: "snack", p_source: "openfoodfacts" };
+  for (const actor of [a, adminAal1]) assert.ok((await actor.rpc("save_stock_product", product)).error);
+  const row = ok(await admin.rpc("save_stock_product", product));
+  assert.equal(row.barcode, "03017620422003");
+  assert.equal(row.stock_quantity, 0);
+  assert.equal(ok(await a.from("stock_products").select("category").eq("barcode", row.barcode).single()).category, "snack");
+  const duplicate = { ...product, p_name: "Duplicate", p_barcode: row.barcode };
+  assert.equal((await admin.rpc("save_stock_product", duplicate)).error?.code, "23505");
+  assert.ok((await admin.rpc("save_stock_product", { ...duplicate, p_barcode: "3017620422004" })).error);
+  assert.ok((await admin.rpc("save_stock_product", { ...duplicate, p_barcode: null, p_category: "bad" })).error);
+  assert.equal(ok(await admin.from("stock_products").select("id").eq("name", "Duplicate")).length, 0);
+});
 test("simultaneous overlapping inserts accept exactly one request", async () => {
   const fields = {
     user_id: aid,
