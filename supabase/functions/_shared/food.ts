@@ -27,7 +27,8 @@ export function classifyFood(tags: unknown, name = ""): FoodCategory {
   if (has("beverages", "drinks")) return "drink";
   if (has("snacks", "sweet-snacks", "salty-snacks", "biscuits", "chocolates", "crisps") || /\b(chips|koekjes|repen|snickers|chocoladereep|snoep)\b/i.test(name)) return "snack";
   if (/\b(bronwater|mineraalwater|spa blauw|spa rood)\b/i.test(name)) return "water";
-  if (has("foods", "meals", "sandwiches", "fruits", "dairies", "breads", "cereals-and-potatoes", "plant-based-foods")) return "food";
+  if (has("foods", "meals", "sandwiches", "fruits", "dairies", "breads", "cereals-and-potatoes",
+    "plant-based-foods", "breakfasts", "spreads", "sweet-spreads", "breakfast-cereals", "soups", "cheeses")) return "food";
   return "other";
 }
 export function parseFoodResponse(data: unknown, barcode: string): FoodSuggestion | null {

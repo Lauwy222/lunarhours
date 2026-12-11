@@ -32,7 +32,7 @@ De ontwikkelserver luistert op `http://127.0.0.1:5173`. Zonder configuratie vers
 
 ## Supabase
 
-Het bevestigde hosted project is uit het Supabase-dashboard in `eu-west-1` (EU). De eerste migraties en `manage-users` zijn hier toegepast; het eerste beheerdersaccount is door de gebruiker aangemaakt en vervolgens gericht geactiveerd. MFA-inschrijving is nog open; zie VOORTGANG.md. De SQL-bestandsversies zijn afgestemd op de remote migratiegeschiedenis. Pas reeds toegepaste migraties niet achteraf aan; voeg een nieuwe migratie toe.
+Het project in eu-west-1 gebruikt vijf migraties en de functies manage-users en lookup-food. Een actieve administrator heeft TOTP ingesteld. Voeg voor latere schemawijzigingen altijd een nieuwe migratie toe.
 
 Voor lokale ontwikkeling: installeer Docker Desktop en Supabase CLI 2.114.0. Controleer opdrachten bij een CLI-upgrade met `--help`.
 
@@ -75,7 +75,13 @@ set display_name = 'NAAM', role = 'admin', is_active = true
 where id = 'EXACTE-AUTH-UUID';
 ```
 
-Controleer dat precies de bedoelde rij is bijgewerkt. Log in, stel het wachtwoord via de Auth-flow in en activeer TOTP. Zonder AAL2 kan een admin alleen het eigen actieve profiel lezen. Rollen wijzigen is geen functie van de app. Wis geen Auth-accounts: historische gegevens blijven via foreign keys bewaard.
+Controleer dat precies de bedoelde rij is bijgewerkt. Log in en activeer TOTP. Zonder tweede factor kan een admin alleen het eigen actieve profiel lezen. Gebruik daarna Gebruikers om de rol van een ander actief teamlid aan te passen. De eigen rol staat vast en iedere wijziging verschijnt in Historie.
+
+### Profiel en voorraad
+
+Onder Mijn profiel kan iedereen de eigen naam en foto aanpassen. De app snijdt de foto in het midden vierkant uit en maakt een JPEG van 512 × 512 pixels. De private opslag staat lezen toe voor de eigenaar en actieve beheerders met MFA. Alleen de eigenaar mag uploaden en verwijderen.
+
+Kies onder Verbruik & voorraad eerst Verbruiken of Aanvullen en vervolgens Scan met camera. Typ de barcode in als de camera niet beschikbaar is. De app controleert het controlecijfer en zoekt eerst in de eigen voorraad. Bij een onbekend product vraagt lookup-food productgegevens op bij [Open Food Facts](https://world.openfoodfacts.org/) (ODbL). Het camerabeeld blijft op het toestel. Controleer het voorstel onder Voorraadbeheer, pas zo nodig categorie en eenheid aan en sla op. Een barcode kan bij één product horen. Gebruik bij een bestaand product Bewerken om een barcode te koppelen. Alleen bevestigde mutaties veranderen de voorraad.
 
 ### Accountfunctie
 

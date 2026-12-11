@@ -1,15 +1,17 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-11 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
+11 december. PR #31 bouwt voort op main 54f5276. De gebruiker bevestigde twee rollen en vroeg ook eigen naam en foto en camerascan voor eten en drinken. De bestaande migratie is toegepast als 20261211221033_roles_and_food_barcodes. De inhoud bleef gelijk. De private bucket en vier policies zijn gecontroleerd. De functie lookup-food is actief. OPTIONS vanaf het portaal geeft 204 en anonieme POST geeft 401.
+
+De eerste CI op PR #31 (48887149315) slaagde met negen integratietests, inclusief rolwissels met MFA en audit, profiel en privéfoto, barcode en gelijktijdige mutaties. De aanvullende lokale beeldtest leest een EAN-13, herkent het product en deelt het in. Open Food Facts is met een staging-product gecontroleerd. Volg de laatste GitHub Checks en de Cloudflare-build van PR #31. Test de telefoon nog met een fysiek product en controleer de fotouitsnede.
 
 
 Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De MVP staat op https://hrs.lunarcustoms.com. PR #1 is gemerged in main: f93c0b194012b69111464524cf7e3b5b985a7b88. GitHub CI run 48535555928 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48535555928.
 
-Eerstvolgende actie: gebruiker laat publieke Supabase-signup uitschakelen; daarna openbare Auth-settings opnieuw controleren. Op 10 december gaf GET /auth/v1/settings disable_signup=false, email=true en anonymous_users=false. De Supabase-connector kan hosted Auth-configuratie niet wijzigen. Gebruiker is gevraagd signup uit te zetten en de emailprovider aan te laten. Vervolgens eigenaar laten inloggen/MFA inschrijven en hosted redirects/SMTP en handmatige acceptatie afronden. Deployment is bewezen; volledige productieacceptatie nog niet.
+Op 11 december was openbare registratie nog ingeschakeld. Anonieme toegang staat uit. E-maillogin staat aan en een actieve beheerder heeft een geverifieerde TOTP-factor. Controleer na de dashboardwijziging opnieuw de publieke Auth-instellingen. SMTP, redirects en handmatige acceptatie staan nog open.
 
 ## Deployment en configuratie
 
@@ -25,28 +27,28 @@ Eerstvolgende actie: gebruiker laat publieke Supabase-signup uitschakelen; daarn
 ## Afgerond en gecontroleerd
 
 - React/TypeScript/Vite, Nederlandse responsive schermen: login/reset/MFA, eigen uren, klant/intern/prive, teamdashboard/CSV, maandgewichten/verdeling, voorraad en adminbeheer.
-- SQL: zeven RLS-tabellen, live rol/status/MFA-checks, kolomgrants, overlapconstraint, audit, transactionele voorraad-RPC met idempotentie/eenmalige tegenboeking.
+- Acht tabellen met RLS, live rol/status/MFA-controles, kolomrechten en historie van uren, gewichten en rolwissels.
 - Supabase project (identificatie via het Supabase-dashboard) (EU, het bevestigde Lunar Customs-project) expliciet bevestigd. Migraties: 20261208230007_lunarhrs_core, 20261208230226_restrict_default_trigger, 20261209132327_account_service_grants, 20261209132834_trim_entry_whitespace.
 - Expliciet toegestane service_role SELECT op profiles en uitsluitend UPDATE display_name/is_active toegepast; UPDATE role en anon SELECT blijven geblokkeerd.
 - Edge Function manage-users v1 gedeployd. Valideert getUser/getClaims, live actieve adminrol en AAL2 voordat service-role client ontstaat. Gateway verify_jwt=false; functie verzorgt verificatie.
-- 28 unit tests, typecheck, lint en productiebuild geslaagd. tests/database.sql geslaagd in hosted rollback voordat er accounts waren en in verse CI-stack: RLS/MFA/deactivatie/overlap/audit/grants/voorraad. Latere tegenboeking telt bij oorspronkelijke maand en oorspronkelijke inactieve persoon.
-- 6 echte Auth/JWT/TOTP-tests in wegwerp-CI-stack geslaagd: signup/anoniem geblokkeerd, memberisolatie/rolmanipulatie, AAL1 versus AAL2, gelijktijdige overlap, laatste voorraaditem/retries/tegenboeking en deactivatie met oud JWT. Nooit tegen hosted productie uitvoeren.
-- Supabase security advisor na vier migraties: geen bevindingen (9 december). Volledige npm audit inclusief dev: 0 kwetsbaarheden op laatste CI.
-- Eerste beheerder het bevestigde eigenaarsaccount, UUID [uitsluitend opzoeken in beveiligd accountbeheer]: display_name Laurens van der Drift, role admin, is_active true, email bevestigd. Gerichte UPDATE en aparte vervolgcontrole. Op 10 december nog 0 geverifieerde TOTP-factoren. Nieuwe profielen standaard inactief member.
+- 31 lokale tests geslaagd. SQL-tests draaien uitsluitend in een lege CI-stack met synthetische gegevens.
+- Negen integratietests dekken ook rolwissels en servercontroles voor profielfoto’s en productbeheer.
+- De security advisor meldde op 11 december dat de controle op eerder gelekte wachtwoorden uit staat.
+- Eerste beheerder actief met MFA. Nieuwe profielen beginnen als inactief teamlid.
 
 ## Nog open
 
 - Hosted signup uitschakelen; minimum 12 tekens, exacte productie-redirects, TOTP en SMTP controleren. Lokale config verandert hosted instellingen niet.
-- Eigenaar logt in en stelt MFA in. Wachtwoorden, resetcodes of TOTP-geheimen niet opvragen/opnemen.
+- Test scannen en fotokeuze op een fysiek toestel.
 - Uitnodigings-/resetmail echt afleveren; volledige manage-users-flow, browserformulier/toetsenbord/mobiel, praktijk-CSV >1000 rijen en backupherstel.
 - Browsercontrole geblokkeerd: in-app browserroute ontbreekt; Windows computer-use stopte wegens ontbrekende URL-policyhandhaving. Geen alternatieve browserautomatisering om deze beperking heen.
 - Geen betaalde infrastructuur activeren en geen echte teamgegevens voor tests. Categorieen/gewichten, bewaarbeleid en herstelprocedure voor gebruik bevestigen.
 
 ## Werkboom en hervatten
 
-- Remote main bevat de geteste code en merge. Lokale .git bleef main op a7aa7db6e9fd32d5e74e54ae871925f2da2563a5; werkboom bevat de gepubliceerde veranderingen. NIET blind resetten/overschrijven of alle veranderingen opnieuw publiceren. Lees remote head en git status.
-- Dit checkpoint wijzigt uitsluitend README.md, docs/ACCEPTATIE.md en dit log; codebewijs blijft bovengenoemde groene mergecommit/run. Documentatiecommit kan automatisch een identieke Cloudflare-build starten.
-- Lokaal node_modules bevat eerdere dependencyversies; nieuwe lockfile is op Linux CI getest. Na netwerkherstel npm ci voor lokale ontwikkeling. Shell-HTTP naar live domein en Supabase werkt inmiddels; eerdere npm-DNS/Dockerproblemen niet als opgelost aannemen.
+- Lokale main was bij hervatten 54f5276. Alle zes toenmalige GitHub-branches zijn opgehaald in de genegeerde lokale kopie .tmp/remote-20261211.git wegens alleen-lezen Git-metadata in de werkmap. PR’s 27–30 staan los van deze wijziging. Controleer de remote head en git status voordat je verdergaat.
+- GitHub voert de controles uit bij elke update van de PR. Cloudflare bouwt automatisch na een merge naar main.
+- Lokaal werkt npm run check. Docker Desktop is niet bereikbaar. GitHub CI start een wegwerpomgeving inclusief Storage.
 - .tmp bevat genegeerde cachehulpmiddelen. Tijdelijke dependency-refresh workflow is verwijderd. Lokale .env.local bevat uitsluitend publieke configuratie.
 - Supabase CLI 2.114.0 aanwezig via npm-cache; SUPABASE_TELEMETRY_DISABLED=1 gebruiken. Pad C:/Users/lauwy/AppData/Local/npm-cache/_npx/aa8e5c70f9d8d161/node_modules/@supabase/cli-windows-x64/bin/supabase.exe.
 - Lokale auth.enable_signup=false; auth.email.enable_signup=true houdt bij deze CLI email/password login aan. Beide false blokkeerde login; echte CI-test bewijst nu login werkt en signup geblokkeerd blijft.

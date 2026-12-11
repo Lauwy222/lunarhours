@@ -4,19 +4,19 @@ Bron: Urenregistratie_AI_bouwspecificatie_v1.1 (213 regels, 32126 bytes), inclus
 
 | Onderdeel                                                      | Bewijs / nog uitvoeren                                                                                               |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| TypeScript, lint, productiebuild                               | Geslaagd: typecheck, lint, 28 unit tests en productiebuild; zie VOORTGANG.md                                          |
+| TypeScript, lint, productiebuild | 31 tests, typecheck, lint en productiebuild lokaal geslaagd |
 | Rekenen, categorieen, restcenten, CSV en DST                   | Geautomatiseerde unit tests in tests/core.test.ts                                                                    |
 | RLS, grants, MFA-claims, deactivatie, overlap, audit, voorraad | Bijgewerkte tests/database.sql geslaagd met gesimuleerde claims en rollback              |
-| Echte member/admin-JWT en TOTP                                 | 6/6 echte Auth/JWT/TOTP-tests geslaagd in CI run 48416926905                                       |
+| Echte aanmelding, MFA, rolwissels en privéfoto’s | 9 integratietests geslaagd in CI 48887149315, inclusief ongeoorloofde toegang en dubbele barcodes |
 | Concurrente urenoverlap en laatste voorraaditem                | Geslaagd met echte parallelle HTTP-verzoeken in CI                                       |
 | Uitnodigen en resetten via e-mail                              | Handmatig in testomgeving met echte aflevering; nog open                                                             |
 | Accountfunctie, deactivatie en heractivatie                    | Code aanwezig; beperkte service-role grants afzonderlijk geverifieerd; volledige flow nog open                       |
 | Maandrapport tegenboeking over maandgrens                      | Geslaagd in SQL-suite: latere maand, oorspronkelijke inactieve persoon en correcte totalen |
 | CSV met meer dan 1000 rijen                                    | Unit-paginering geslaagd; nog een praktijkexport met testdata beoordelen                                             |
 | Mobiel 390px / desktop 1440px                                  | Browserautomatisering geblokkeerd; nog visueel en met toetsenbord beoordelen                                         |
-| Signup uit, 12 tekens, redirects, SMTP, TOTP                   | Lokaal geconfigureerd; hosted signup staat nog aan (10 december); gebruiker gevraagd dit uit te zetten. Overige hosted instellingen open                                                        |
+| Signup, redirects, SMTP en MFA | Openbare registratie stond op 11 december nog aan. Beheerder met TOTP bevestigd. Redirects en mailaflevering nog open |
 | Cloudflare-domein, SPA-routes en headers                       | Live 10 december: /, /login, /auth/callback, /reset-password geven 200/app-HTML; CSP/no-store/DENY/nosniff bevestigd                                |
-| Supabase security advisor                                      | Geen bevindingen na alle vier migraties (9 december 2026)                                       |
+| Supabase security advisor | Op 11 december stond de controle op eerder gelekte wachtwoorden uit |
 | Kwetsbaarheden in dependencies                                 | Volledige npm audit inclusief dev: 0 kwetsbaarheden, CI run 48416926905                                                                     |
 | Backup/herstel, bewaartermijn, afspraken categorieen/gewichten | Beheerafspraken en herstelproef nog open                                                                             |
 
@@ -30,5 +30,7 @@ Bron: Urenregistratie_AI_bouwspecificatie_v1.1 (213 regels, 32126 bytes), inclus
 6. Boek 12 beginvoorraad, 2 verbruik en 6 toevoeging; verwacht 16. Test onvoldoende voorraad, ongewijzigde retry, gewijzigde retry en eenmalige tegenboeking. Controleer eigen versus alle mutaties en inactieve producten.
 7. Test elke route op mobiel en desktop met native datum/tijd, toetsenbord, foutieve invoer, netwerkfout en dubbele klik. Geen verloren invoer, onbedoelde horizontale pagina-scroll of ruwe serverfouten.
 8. Controleer op het echte domein CSP, no-store, iframeblokkade, logout en directe SPA-routes. Controleer dat geen geheime sleutel in de browserbundle staat.
+9. Scan met de achtercamera op iPhone en Android. Test weigeren van toestemming, handmatig invoeren en sluiten van de camera. Controleer een bekend en onbekend product. Controleer dat scannen op zichzelf geen voorraad wijzigt.
+10. Controleer op mobiel de uitsnede, vervanging en verwijdering van een profielfoto. Controleer als MFA-beheerder het wisselen van een testrol en de bijbehorende historie in een testomgeving.
 
 Leg datum, omgeving, testaccounts (geen wachtwoorden/tokens), uitslagen en afwijkingen vast voordat productie wordt vrijgegeven.
