@@ -35,7 +35,7 @@ jobs:
         id: supabase
         with:
           version: 2.114.0
-      - run: supabase start --exclude studio,realtime,storage-api,imgproxy,logflare,vector,supavisor
+      - run: supabase start --exclude studio,realtime,imgproxy,logflare,vector,supavisor
       - name: SQL policies and constraints
         run: docker exec -i supabase_db_lunarhours psql -U postgres -d postgres --set ON_ERROR_STOP=1 < tests/database.sql
       - name: Prepare local Auth test configuration

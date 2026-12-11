@@ -245,6 +245,46 @@ h2 + p {
   color: #def2c5;
   flex-shrink: 0;
 }
+.avatar img, .avatar-large {
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.avatar img { width: 100%; height: 100%; }
+.avatar-large { display: grid; width: 112px; height: 112px; font-size: 34px; }
+.profile-photo-preview {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.profile-photo-preview > div:last-child { flex: 1 1 240px; min-width: 0; }
+.profile-photo-preview input, .profile-photo-preview label { max-width: 100%; min-width: 0; }
+.sidebar-bottom strong, .product-card h3 { overflow-wrap: anywhere; }
+.barcode-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.barcode-form label { margin: 0; flex: 1 1 150px; min-width: 0; }
+.barcode-form button { min-height: 44px; flex: 1 0 auto; }
+.barcode-form input, .barcode-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+.scanner video {
+  display: block;
+  width: 100%;
+  height: min(42vh, 365px);
+  background: #101c1b;
+  object-fit: contain;
+}
+.scanner p { padding: 0 20px; margin: 14px 0; }
+.scanner .panel-heading, .stock-categories { flex-wrap: wrap; }
+.stock-categories select { width: auto; max-width: 100%; }
 .main {
   padding: 0 40px;
   min-width: 0;

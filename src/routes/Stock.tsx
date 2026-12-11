@@ -87,7 +87,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
     if (product) {
       if (!product.is_active) { setScanError("Dit product is inactief. Activeer het eerst via Bewerken."); return; }
       setAction({ product, kind: scanKind });
-      setFeedback(`${product.name} herkend. Controleer het aantal en bevestig.`);
+      setFeedback(`${product.name} · ${foodCategories[product.category as keyof typeof foodCategories]}. Nog ${product.stock_quantity} ${product.unit} op voorraad.`);
       return;
     }
     setLooking(true);
@@ -134,13 +134,13 @@ export function Stock({ admin = false }: { admin?: boolean }) {
       </PageTitle>
       <Notice>{feedback}</Notice>
       <Notice error>{state.error}</Notice>
-      <section className="panel">
+      <section className="panel form-panel">
         <h2>Eten & drinken scannen</h2>
         <form className="barcode-form" onSubmit={(e) => { e.preventDefault(); void findBarcode(barcode); }}>
           <label>Actie<select value={scanKind} onChange={(e) => setScanKind(e.target.value)} disabled={looking || scanning}><option value="consume">Verbruiken</option><option value="add">Aanvullen</option></select></label>
           <label>Barcode<input inputMode="numeric" autoComplete="off" maxLength={24} value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="Scan of typ EAN/UPC" disabled={looking} /></label>
           <button disabled={looking || state.loading || Boolean(state.error) || scanning}>{looking ? "Opzoeken…" : "Opzoeken"}</button>
-          <button type="button" className="primary" disabled={looking || state.loading || Boolean(state.error) || scanning} onClick={() => setScanning(true)}>Camera scannen</button>
+          <button type="button" className="primary" disabled={looking || state.loading || Boolean(state.error) || scanning} onClick={() => { setScanError(""); setFeedback(""); setScanning(true); }}>Scan met camera</button>
         </form>
         <Notice error>{scanError}</Notice>
         <p className="fine">Onbekende producten worden opgezocht in <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (ODbL). Naam en categorie zijn een voorstel; de beheerder kan ze aanpassen.</p>
@@ -168,7 +168,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
       ) : (
         state.data && (
           <>
-            <div className="section-bar">
+            <div className="section-bar stock-categories">
               <h2>Eten & drinken in de werkplaats</h2>
               <select aria-label="Voorraadcategorie" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">Alle categorieën</option>{Object.entries(foodCategories).map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select>
             </div>
@@ -176,6 +176,8 @@ export function Stock({ admin = false }: { admin?: boolean }) {
               <Empty>
                 Er zijn nog geen producten. De beheerder kan deze toevoegen.
               </Empty>
+            ) : categoryFilter && !state.data.products.some((p) => p.category === categoryFilter) ? (
+              <Empty>Er zijn geen producten in deze categorie.</Empty>
             ) : (
               <div className="product-grid">
                 {state.data.products.filter((p) => !categoryFilter || p.category === categoryFilter).map((p) => (
@@ -225,7 +227,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                           >
                             Corrigeren
                           </button>
-                          <button onClick={() => setEditing(p)}>
+                          <button onClick={() => { setDraft(null); setAction(null); setEditing(p); }}>
                             Bewerken
                           </button>
                         </>
@@ -502,9 +504,9 @@ function ProductForm({
 }) {
   const [name, setName] = useState(product?.name ?? draft?.name ?? ""),
     [unit, setUnit] = useState(product?.unit ?? "stuk"),
-    [barcode, setBarcode] = useState(product?.barcode ?? draft?.barcode ?? ""),
+    [barcode, setBarcode] = useState(product ? product.barcode ?? "" : draft?.barcode ?? ""),
     [category, setCategory] = useState(product?.category ?? draft?.category ?? "other"),
-    [source, setSource] = useState(product?.catalog_source ?? draft?.source ?? null),
+    [source, setSource] = useState(product ? product.catalog_source : draft?.source ?? null),
     [active, setActive] = useState(product?.is_active ?? true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
