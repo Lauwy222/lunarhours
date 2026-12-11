@@ -64,7 +64,6 @@ export function Shell() {
           <NavLink to="/stock">
             ▤ <span>Verbruik & voorraad</span>
           </NavLink>
-          <NavLink to="/profile"><span>Mijn profiel</span></NavLink>
           {admin && (
             <>
               <p className="nav-label">BEHEER</p>
@@ -90,11 +89,18 @@ export function Shell() {
           )}
         </nav>
         <div className="sidebar-bottom">
-          <Avatar name={profile?.display_name ?? ""} path={profile?.avatar_path ?? null} />
-          <div>
-            <strong>{profile?.display_name}</strong>
-            <small>{admin ? "Administrator" : "Teamlid"}</small>
-          </div>
+          <NavLink
+            to="/profile"
+            className="profile-link"
+            aria-label={`Profiel van ${profile?.display_name} openen`}
+            title="Mijn profiel"
+          >
+            <Avatar name={profile?.display_name ?? ""} path={profile?.avatar_path ?? null} />
+            <div>
+              <strong>{profile?.display_name}</strong>
+              <small>{admin ? "Administrator" : "Teamlid"}</small>
+            </div>
+          </NavLink>
           <button
             title="Uitloggen"
             aria-label="Uitloggen"

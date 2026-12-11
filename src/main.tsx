@@ -23,7 +23,7 @@ const Weights = lazy(() =>
 const Stock = lazy(() =>
   import("./routes/Stock").then((m) => ({ default: m.Stock })),
 );
-const ProfileSettings = lazy(() => import("./routes/Profile").then((m) => ({ default: m.ProfileSettings })));
+const ProfilePage = lazy(() => import("./routes/Profile").then((m) => ({ default: m.ProfilePage })));
 const Audit = lazy(() =>
   import("./routes/Admin").then((m) => ({ default: m.Audit })),
 );
@@ -56,7 +56,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route path="/entries/new" element={<EntryEditor />} />
                   <Route path="/entries/:id/edit" element={<EntryEditor />} />
                   <Route path="/stock" element={<Stock />} />
-                  <Route path="/profile" element={<ProfileSettings />} />
+                  <Route path="/profile" element={<ProfilePage />} />
                   <Route element={<Guard admin />}>
                     <Route path="/admin" element={<Team />} />
                     <Route path="/admin/entries" element={<Hours all />} />

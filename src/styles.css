@@ -219,6 +219,25 @@ h2 + p {
   align-items: center;
   font-size: 11px;
 }
+.profile-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  border-radius: 8px;
+  padding: 6px;
+  margin-left: -6px;
+  text-decoration: none;
+}
+.profile-link > div:last-child {
+  min-width: 0;
+}
+.profile-link:hover, .profile-link.active {
+  background: #294239;
+}
+.profile-link.active strong {
+  color: #c9ef9e;
+}
 .sidebar-bottom strong {
   display: block;
   color: #eef3e8;
@@ -796,6 +815,29 @@ footer span {
   margin-top: 15px;
   padding: 13px;
 }
+.passkey-login {
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px;
+  white-space: normal;
+}
+.passkey-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid #e0e5da;
+  overflow-wrap: anywhere;
+}
+.passkey-row > div, .passkey-row label {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+.passkey-row small {
+  display: block;
+}
 .login-form .text-button {
   margin-top: 14px;
   font-size: 12px;
@@ -888,6 +930,10 @@ footer span {
     position: relative;
     height: auto;
     padding: 17px 18px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
   }
   .sidebar .brand {
     font-size: 23px;
@@ -897,6 +943,7 @@ footer span {
     display: none;
   }
   .sidebar nav {
+    grid-column: 1 / -1;
     display: flex;
     overflow-x: auto;
     gap: 6px;
@@ -913,14 +960,19 @@ footer span {
     font-size: 11px;
   }
   .sidebar-bottom {
-    position: absolute;
-    right: 18px;
-    top: 15px;
+    grid-area: 1 / 2;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     border: 0;
   }
-  .sidebar-bottom strong,
+  .sidebar-bottom strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .sidebar-bottom small {
     display: none;
   }

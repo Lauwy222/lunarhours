@@ -3,6 +3,14 @@ import { useAuth } from "../auth/AuthProvider";
 import { friendlyError, supabase } from "../data/client";
 import { Avatar } from "../components/Avatar";
 import { Notice, PageTitle } from "../components/ui";
+import { PasskeySettings } from "../auth/PasskeySettings";
+
+export function ProfilePage() {
+  return <>
+    <ProfileSettings />
+    <PasskeySettings />
+  </>;
+}
 
 async function preparePhoto(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)

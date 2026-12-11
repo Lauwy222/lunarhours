@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../data/client";
 import { useAuth } from "./AuthProvider";
+import { passkeyError, supportsPasskeys } from "./passkeys";
 import { Loading, Notice } from "../components/ui";
 
 export function Login() {
@@ -9,11 +10,26 @@ export function Login() {
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [reset, setReset] = useState(false),
-    [busy, setBusy] = useState(false),
+    [pending, setPending] = useState<"form" | "passkey" | null>(null),
     [message, setMessage] = useState("");
+  const busy = pending !== null;
+  async function signInWithPasskey() {
+    if (busy) return;
+    setPending("passkey");
+    setMessage("");
+    try {
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error || !data?.session) throw error;
+    } catch (error) {
+      setMessage(passkeyError(error, "Inloggen met een passkey is niet gelukt. Probeer je wachtwoord."));
+    } finally {
+      setPending(null);
+    }
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    setPending("form");
     setMessage("");
     try {
       if (reset) {
@@ -36,7 +52,7 @@ export function Login() {
     } catch {
       setMessage("Verbinding mislukt. Probeer het opnieuw.");
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   if (loading) return <Loading />;
@@ -99,14 +115,29 @@ export function Login() {
             )}
             <Notice>{message}</Notice>
             <button className="primary" disabled={busy}>
-              {busy
+              {pending === "form"
                 ? "Even geduld…"
                 : reset
                   ? "Stuur herstellink"
                   : "Inloggen →"}
             </button>
+            {!reset && supportsPasskeys() && (
+              <button
+                type="button"
+                className="passkey-login"
+                disabled={busy}
+                onClick={signInWithPasskey}
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="7" cy="12" r="5" />
+                  <path d="M12 12h10m-2 0v4m-4-4v3" />
+                </svg>
+                {pending === "passkey" ? "Bevestig op je apparaat…" : "Inloggen met passkey"}
+              </button>
+            )}
             <button
               type="button"
+              disabled={busy}
               className="text-button"
               onClick={() => {
                 setReset(!reset);

@@ -10,6 +10,7 @@ export const supabase = createClient<Database>(
   configured ? key : "unconfigured",
   {
     auth: {
+      experimental: { passkey: true },
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
