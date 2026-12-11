@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DateTime } from "luxon";
+import { changeTimeEntry } from "../data/changeTimeEntry";
 import { useAuth } from "../auth/AuthProvider";
 import {
   categories,
@@ -138,21 +139,22 @@ function EntryForm({
         category === "customer" ? reference.trim() || null : null,
     };
     const result = entry
-      ? await supabase
-          .from("time_entries")
-          .update(fields)
-          .eq("id", entry.id)
-          .select("id")
-          .single()
+      ? await changeTimeEntry(supabase, entry, fields)
       : await supabase
           .from("time_entries")
           .insert({ ...fields, user_id: user })
           .select("id")
           .single();
-    if (result.error) {
-      setError(friendlyError(result.error));
-      setBusy(false);
-    } else navigate(profile!.id === user ? "/" : "/admin/entries");
+    finish(result);
+  }
+  function finish(result: { error: unknown; data: { id: string } | null }) {
+    if (result.error) setError(friendlyError(result.error));
+    else if (!result.data) {
+      setError("Dit werkmoment is ondertussen gewijzigd of verwijderd. Je invoer staat nog in dit formulier. Open het werkmoment opnieuw vanuit het urenoverzicht.");
+    } else {
+      navigate(user === profile!.id ? "/" : "/admin/entries");
+    }
+    setBusy(false);
   }
   async function remove() {
     if (
@@ -164,16 +166,7 @@ function EntryForm({
       return;
     setBusy(true);
     setError("");
-    const { error } = await supabase
-      .from("time_entries")
-      .delete()
-      .eq("id", entry.id)
-      .select("id")
-      .single();
-    if (error) {
-      setError(friendlyError(error));
-      setBusy(false);
-    } else navigate(user === profile!.id ? "/" : "/admin/entries");
+    finish(await changeTimeEntry(supabase, entry, "delete"));
   }
   return (
     <div className="editor-layout">

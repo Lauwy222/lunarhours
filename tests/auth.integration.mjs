@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { changeTimeEntry } from "../src/data/changeTimeEntry.ts";
 import { saveMonthlyWeights } from "../src/data/monthlyWeights.ts";
 
 const options = {
@@ -230,6 +231,22 @@ test("concurrent saves cannot overwrite a newer monthly agreement", async () => 
   assert.equal(await save(latest.updated_at, 60), "saved");
   assert.equal((await read()).customer_weight, 60);
   assert.equal(ok(await admin.from("monthly_weights_audit").select("id").eq("month", month)).length, 3);
+});
+
+test("stale editor cannot overwrite or delete a corrected time entry", async () => {
+  const fields = {
+    started_at: "2020-12-01T09:00:00Z", ended_at: "2020-12-01T10:00:00Z",
+    category: "internal", description: "Original", notes: null, customer_reference: null,
+  };
+  const entry = ok(await a.from("time_entries").insert({ ...fields, user_id: aid }).select().single());
+  assert.ok(ok(await changeTimeEntry(admin, entry, { ...fields, description: "Corrected" })));
+  assert.equal(ok(await changeTimeEntry(a, entry, { ...fields, description: "Stale" })), null);
+  assert.equal(ok(await changeTimeEntry(a, entry, "delete")), null);
+  const latest = ok(await a.from("time_entries").select("*").eq("id", entry.id).single());
+  assert.equal(latest.description, "Corrected");
+  assert.ok(ok(await changeTimeEntry(a, latest, "delete")));
+  const history = ok(await admin.from("time_entry_audit").select("action").eq("entry_id", entry.id));
+  assert.deepEqual(history.map((row) => row.action).sort(), ["delete", "insert", "update"]);
 });
 
 test("simultaneous overlapping inserts accept exactly one request", async () => {
