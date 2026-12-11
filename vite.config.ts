@@ -12,5 +12,17 @@ export default defineConfig(({ mode }) => {
     throw new Error(
       "Gebruik een geldige Supabase-URL en uitsluitend een publishable key (lokaal eventueel anon).",
     );
-  return { plugins: [react()], test: { include: ["tests/**/*.test.ts"] } };
+  return {
+    plugins: [react()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [{ name: "supabase", test: /[\\/]node_modules[\\/]@supabase[\\/]/ }],
+          },
+        },
+      },
+    },
+    test: { include: ["tests/**/*.test.ts"] },
+  };
 });

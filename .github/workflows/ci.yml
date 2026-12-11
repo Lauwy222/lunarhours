@@ -19,6 +19,12 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
+      - name: Package a Cloudflare preview from a clean checkout
+        run: npx --no-install wrangler versions upload --dry-run
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
       - run: npm run check
       - run: npm audit --audit-level=high
   database:
