@@ -4,9 +4,19 @@ Laatst bijgewerkt: 2026-12-11 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+11 december. De gebruiker wil het profiel openen via naam en foto en passkeys gebruiken. Supabase meldt passkeys actief en geeft hrs.lunarcustoms.com als RP ID. In src/components/Shell.tsx en src/styles.css is de losse link vervangen door de klikbare identiteit, ook mobiel. In src/data/client.ts, src/auth, src/main.tsx en src/routes/Profile.tsx staan de inlogknop en het toevoegen, hernoemen en verwijderen van eigen passkeys. Wachtwoord, herstel en de bestaande MFA-controle blijven gelden. Typecheck, lint en de 31 bestaande tests zijn geslaagd.
+
+npm.cmd run check geslaagd met 35 tests, inclusief vier tests in tests/passkeys.test.ts. De afzonderlijke lokale DOM-proef met een gesimuleerde Supabase-client bevestigde dat annuleren het wachtwoordformulier vrijgeeft, herstel de knop verbergt en toevoegen, hernoemen en verwijderen het overzicht vernieuwen. Vite geeft de bestaande waarschuwing voor de omvang van de hoofdbundel.
+
+Hervat bij de PR voor profielnavigatie en passkeys vanaf main 9e15115. Controleer CI en de Cloudflare-build. Test daarna op het eigen apparaat via de naam, Passkeys, Passkey toevoegen, uitloggen en Inloggen met passkey. Bij een al gekoppelde passkey volstaat inloggen. Er is geen echte passkey voor de gebruiker geregistreerd of verwijderd.
+
+## Eerdere oplevering
+
 11 december. PR #31 bouwt voort op main 54f5276. De gebruiker bevestigde twee rollen en vroeg ook eigen naam en foto en camerascan voor eten en drinken. De bestaande migratie is toegepast als 20261211221033_roles_and_food_barcodes. De inhoud bleef gelijk. De private bucket en vier policies zijn gecontroleerd. De functie lookup-food is actief. OPTIONS vanaf het portaal geeft 204 en anonieme POST geeft 401.
 
-De eerste CI op PR #31 (48887149315) slaagde met negen integratietests, inclusief rolwissels met MFA en audit, profiel en privéfoto, barcode en gelijktijdige mutaties. De aanvullende lokale beeldtest leest een EAN-13, herkent het product en deelt het in. Open Food Facts is met een staging-product gecontroleerd. Volg de laatste GitHub Checks en de Cloudflare-build van PR #31. Test de telefoon nog met een fysiek product en controleer de fotouitsnede.
+PR #31 is gemerged als 9e15115. CI 48888378826 op main en de Cloudflare-productiebuild slaagden. Alle 31 tests, de SQL-suite en negen integratietests slaagden, inclusief MFA-rolwissels, audit, privéfoto’s en dubbele barcodes. De beeldtest las een EAN-13. Een staging-product van Open Food Facts werd herkend en ingedeeld als eten. De live versie bedient 100% van het verkeer. HTTP 200 voor /stock en de drie JS-modules met de juiste functieaanroepen, camera=(self) en blob-afbeeldingen bevestigd. Lookup-food v2 is actief. De voorbeeldbuild werkt na toevoeging van previews in wrangler.jsonc.
+
+Hervat bij de fysieke telefoonproef voor scannen en fotokeuze en controleer de resterende Auth-instellingen. PR’s #27–30 blijven apart. De normale git fetch werd geblokkeerd door alleen-lezen .git. De lokale kopie .tmp/remote-20261211.git bevat origin/main op 9e15115. Alle 53 bestanden kwamen overeen vóór deze laatste lokale logregel. Voer bij herstel van Git-schrijfrechten git fetch origin uit en vergelijk de werkboom vóór een lokale synchronisatie.
 
 
 Bouw de MVP volgens Urenregistratie_AI_bouwspecificatie_v1.1 en houd dit log blijvend bij. De MVP staat op https://hrs.lunarcustoms.com. PR #1 is gemerged in main: f93c0b194012b69111464524cf7e3b5b985a7b88. GitHub CI run 48535555928 is volledig groen: https://github.com/Lauwy222/lunarhours/actions/runs/48535555928.
