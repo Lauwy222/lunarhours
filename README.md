@@ -98,9 +98,9 @@ Onderstaande **Build variables** zijn op 10 december 2026 ingesteld voor product
 | `VITE_SUPABASE_URL`             | `De project-URL uit het Supabase-dashboard`          |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | De actieve publishable key uit dit Supabase-project |
 
-`lunarhours build token` is de Cloudflare-toegang voor deployment, geen Supabase-sleutel. De lokale `.env.local` staat bewust niet in Git en bereikt Cloudflare niet. Stel het buildplatform in op Node 24. Wrangler wordt door de opgegeven `npx`-deployopdracht opgehaald; verifieer de gebruikte versie in de Cloudflare-buildlog.
+`lunarhours build token` is de Cloudflare-toegang voor deployment, geen Supabase-sleutel. De lokale `.env.local` staat bewust niet in Git en bereikt Cloudflare niet. Stel het buildplatform in op Node 24. `npm ci` installeert de vastgelegde Wrangler-versie. De GitHub-workflow controleert de previewverpakking met `npx --no-install wrangler versions upload --dry-run` en synthetische publieke configuratie.
 
-De SPA-fallback ondersteunt directe routes. `public/_headers` bevat CSP, bescherming tegen iframe-embedding, nosniff, referrerbeleid en no-store. Het Supabase-domein in CSP moet overeenkomen met de gebruikte omgeving. Er is geen service worker of offline cache voor persoonlijke data. Publicatie op het domein en de daar effectieve headers moeten na deployment worden gecontroleerd; een lokale Vite-build is daarvoor geen bewijs.
+De SPA-fallback ondersteunt directe routes. `config/_headers.template` bevat CSP, bescherming tegen iframe-embedding, nosniff, referrerbeleid en no-store. Vite schrijft `dist/_headers` met de origin uit `VITE_SUPABASE_URL` voor die build. Er is geen service worker of offline cache voor persoonlijke data. Publicatie op het domein en de daar effectieve headers moeten na deployment worden gecontroleerd; een lokale Vite-build is daarvoor geen bewijs.
 
 ## Tests
 

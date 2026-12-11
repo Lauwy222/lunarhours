@@ -1,8 +1,20 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-10 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-11 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
+
+11 december · #4 / PR #29. Via de lokale Worker met een andere publieke Supabase-URL blokkeerde Chromium het inlogverzoek door het vaste productiedomein in de CSP. De preview-dry-run alleen ontdekte dit niet. De build genereert nu `dist/_headers` uit de gevalideerde configuratie. Na de correctie bereikte het verzoek de gesimuleerde Auth-server. Een tweede domein bleef geblokkeerd. Ook mobiel en desktop slaagden, evenals `npm run check` (35 tests). CI toetst de verpakte CSP. Run 48833223785 slaagde voor frontend en database, maar GitHub waarschuwde over drie verouderde Node 20-acties. Beide jobs gebruiken nu Node 24-compatibele acties. Volgende stap: de volledige CI en externe Workers Build op de nieuwe commit volgen.
+
+11 december · #4 / PR #29. Wrangler 4.172.1 vastgelegd in de lockfile. De previewcheck in `.github/workflows/ci.yml` begint direct na `npm ci` en gebruikt testconfiguratie. Lokaal slaagden een schone previewbuild, de productie-dry-run, `npm run check` (33 tests), de audit en de databaseherstelproef. `vite.config.ts` bundelt de gedeelde Supabase-client apart. De grootste JS-bundel is nu 454 kB. Chromium controleerde login, beveiligde deep link en herstelformulier op 1280 en 390 px via de lokale Worker. De SQL-suite vereist een lege database en stopte op de bestaande lokale testprofielen. De GitHub-databasejob gebruikt een verse stack. Epic #25 omvat alle 24 overige open issues. Volgende stap: beide GitHub-jobs en de externe Workers Build op de gepushte commit controleren. Voor de vier eerdere mislukte branchbuilds geeft GitHub alleen het build-ID. De Cloudflare-logregel is bij de gebruiker opgevraagd.
+
+11 december · #4 / PR #29. Een oud urenformulier kon een zojuist gecorrigeerd werkmoment wissen. Bij wijzigen en verwijderen toetst src/data/changeTimeEntry.ts nu de versie die het formulier heeft geladen. Chromium met twee tabbladen: eerst de fout gereproduceerd, daarna verouderde wijziging en verwijdering geweigerd. Verwijderen na herladen slaagde. De integratiesuite controleert bovendien de auditregels. npm run check geslaagd met 33 unit-tests. Volgende stap: onafhankelijke review en hosted productieacceptatie.
+
+11 december · #4 / PR #29. Twee lokale AAL2-beheerders reproduceerden een verloren wijziging bij maandafspraken. src/data/monthlyWeights.ts toetst de geladen updated_at in dezelfde UPDATE en herkent ook een gelijktijdige eerste INSERT. Chromium bevestigde beide conflicten: de tweede invoer bleef zichtbaar, de eerdere opslag bleef intact, laden en bewust opnieuw opslaan werkte. De drie geslaagde schrijfacties leverden precies drie auditregels op. npm run check (33 unit-tests) geslaagd. Regressietest voor twee gelijktijdige updates in tests/auth.integration.mjs toegevoegd. Volgende stap: CI op deze commit en onafhankelijke review.
+
+11 december · #4 / PR #29. In Chromium gereproduceerd: na HTTP 429 op de herstelmail meldt het inlogscherm ten onrechte dezelfde uitkomst als bij een aangenomen aanvraag. Hersteld in src/auth/pages.tsx en src/auth/passwordRecovery.ts. npm run check geslaagd met 33 unit-tests. In mobiel Chromium zijn via de echte client gesimuleerde 429-, 503-, 404- en 200-antwoorden gecontroleerd. De reacties bij succes en een onbekend account blijven gelijk. Volgende stap: branch-CI en onafhankelijke review; hosted SMTP-acceptatie staat nog open.
+
+Cloudsessie · #4 op branch `test/4-local-recovery`. De SQL-controles, lokale Chromium-controles en het herstel naar een aparte database zijn uitgevoerd. Auth-records, MFA-factor, uren, voorraad en 16 policies kwamen overeen. Een beheerder exporteerde na echte TOTP-inschrijving in Chromium 1.001 unieke registraties met de juiste totale duur. Script en CI-stap voor herhaling na de Auth-tests toegevoegd. PR #27 bevat de uitnodigingsfix, PR #28 de persoonlijke Auth-instellingen. Volgende stap: onafhankelijke review, hosted SMTP/redirects en backupacceptatie controleren in de afgesproken omgeving.
 
 Nieuwe opdracht 10 december: rolwissels admin/temlid in platform (gebruiker bevestigt twee rollen), eten/drinken met camerascan en productherkenning, eigen naam en profielfoto. Implementatie bezig; nieuwe migratie roles_and_food_barcodes aangemaakt. Plan: beveiligde RPCs/audit en private avataropslag, barcode/product UI en eigen profiel, tests in wegwerp-CI, daarna migratie en deployment. Nog geen nieuwe schemawijzigingen toegepast.
 
@@ -20,7 +32,7 @@ Eerstvolgende actie: gebruiker laat publieke Supabase-signup uitschakelen; daarn
 - Actieve Worker-versie [versie van de gecontroleerde productiebuild] (100% verkeer), deployment [deployment van 10 december 12:28]; 10 december 12:28 Amsterdam. Custom domain hrs.lunarcustoms.com staat enabled en verwijst naar lunarhours.
 - HTTP-controle: /, /login, /auth/callback en /reset-password geven 200 met de app-HTML. CSP, no-store, DENY en nosniff effectief aanwezig. Productie-JS bevat de juiste publieke Supabase-configuratie.
 - Cloudflare voegt een inline JavaScript Detection-script aan HTML toe. De strikte CSP laat geen inline scripts toe; de eigen app gebruikt externe modules. Geen zonebrede instellingen gewijzigd; browsercontrole blijft open.
-- Wrangler wordt momenteel door npx opgehaald, niet project-lokaal gepind. Voor reproduceerbaarheid later met lockfile vastzetten en CI opnieuw uitvoeren.
+- De build van 10 december gebruikte Wrangler via npx. PR #29 legt dezelfde versie project-lokaal vast.
 
 ## Afgerond en gecontroleerd
 

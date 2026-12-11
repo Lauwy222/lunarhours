@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../data/client";
+import { requestPasswordRecovery } from "./passwordRecovery";
 import { useAuth } from "./AuthProvider";
 import { Loading, Notice } from "../components/ui";
 
@@ -17,12 +18,7 @@ export function Login() {
     setMessage("");
     try {
       if (reset) {
-        await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        setMessage(
-          "Als dit e-mailadres bij een account hoort, ontvang je een herstellink.",
-        );
+        setMessage(await requestPasswordRecovery(supabase.auth, email, window.location.origin));
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -108,6 +104,7 @@ export function Login() {
             <button
               type="button"
               className="text-button"
+              disabled={busy}
               onClick={() => {
                 setReset(!reset);
                 setMessage("");

@@ -13,25 +13,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
       - run: npm ci
+      - name: Package a Cloudflare preview from a clean checkout
+        run: |
+          npx --no-install wrangler versions upload --dry-run
+          grep -Fq "connect-src 'self' $VITE_SUPABASE_URL;" dist/_headers
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
       - run: npm run check
       - run: npm audit --audit-level=high
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         id: supabase
         with:
           version: 2.114.0
@@ -44,6 +52,10 @@ jobs:
           supabase status -o json > .tmp/local-status.json
       - name: Real Auth tokens, MFA and concurrent writes
         run: npm run test:auth
+        env:
+          LUNARHRS_TEST_DISPOSABLE: "1"
+      - name: Restore disposable database and compare synthetic records
+        run: bash tests/restore-disposable.sh
         env:
           LUNARHRS_TEST_DISPOSABLE: "1"
       - if: always() && steps.supabase.outcome == 'success'
