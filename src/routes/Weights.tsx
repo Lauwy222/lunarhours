@@ -6,6 +6,7 @@ import {
   type Category,
   type Weights as WeightsRow,
 } from "../data/client";
+import { saveMonthlyWeights } from "../data/monthlyWeights";
 import { entriesForMonth, profiles } from "../data/queries";
 import {
   Loading,
@@ -85,10 +86,12 @@ function WeightsForm({
         : "",
     ),
     [busy, setBusy] = useState(false),
+    [conflict, setConflict] = useState(false),
     [error, setError] = useState("");
   const weighted = settings ? allocate(report.rows, settings) : null;
   async function save(e: FormEvent) {
     e.preventDefault();
+    if (busy || conflict) return;
     setError("");
     let cents;
     try {
@@ -114,23 +117,19 @@ function WeightsForm({
       private_weight: Number(privateWeight),
       pool_cents: cents,
     };
-    // Explicit insert/update keeps metadata and month outside UPDATE grants.
-    const result = settings
-      ? await supabase
-          .from("monthly_weights")
-          .update(fields)
-          .eq("month", `${month}-01`)
-          .select("month")
-          .single()
-      : await supabase
-          .from("monthly_weights")
-          .insert({ ...fields, month: `${month}-01` })
-          .select("month")
-          .single();
-    if (result.error) {
-      setError(friendlyError(result.error));
+    try {
+      const result = await saveMonthlyWeights(supabase, month + "-01", settings?.updated_at ?? null, fields);
+      if (result === "conflict") {
+        setConflict(true);
+        setError("De maandafspraken zijn ondertussen gewijzigd. Je invoer staat nog in dit formulier. Laad de opgeslagen afspraken om verder te werken.");
+      } else {
+        onSaved();
+      }
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
       setBusy(false);
-    } else onSaved();
+    }
   }
   return (
     <>
@@ -188,9 +187,15 @@ function WeightsForm({
           </label>
         </div>
         <Notice error>{error}</Notice>
-        <button className="primary" disabled={busy}>
-          {busy ? "Opslaan…" : "Maandafspraken opslaan"}
-        </button>
+        {conflict ? (
+          <button type="button" className="primary" onClick={onSaved}>
+            Opgeslagen afspraken laden
+          </button>
+        ) : (
+          <button className="primary" disabled={busy}>
+            {busy ? "Opslaan…" : "Maandafspraken opslaan"}
+          </button>
+        )}
       </form>
       {!settings ? (
         <>

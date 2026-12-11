@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { saveMonthlyWeights } from "../src/data/monthlyWeights.ts";
 
 const options = {
   auth: {
@@ -211,6 +212,26 @@ test("admin AAL1 is blocked; verified TOTP produces actual AAL2 access", async (
   assert.equal(ok(await admin.from("profiles").select("id")).length, 3);
   assert.equal(ok(await admin.from("time_entries").select("id")).length, 1);
 });
+test("concurrent saves cannot overwrite a newer monthly agreement", async () => {
+  const month = "2024-06-01";
+  const fields = { customer_weight: 30, internal_weight: 20, private_weight: 0, pool_cents: null };
+  const save = (version, customer_weight) =>
+    saveMonthlyWeights(admin, month, version, { ...fields, customer_weight });
+  const read = async () => ok(await admin.from("monthly_weights").select("*").eq("month", month).single());
+
+  assert.equal(await save(null, 30), "saved");
+  assert.equal(await save(null, 35), "conflict");
+  const original = await read();
+  assert.equal(original.customer_weight, 30);
+  const results = await Promise.all([save(original.updated_at, 40), save(original.updated_at, 50)]);
+  assert.deepEqual([...results].sort(), ["conflict", "saved"]);
+  const latest = await read();
+  assert.equal(latest.customer_weight, results[0] === "saved" ? 40 : 50);
+  assert.equal(await save(latest.updated_at, 60), "saved");
+  assert.equal((await read()).customer_weight, 60);
+  assert.equal(ok(await admin.from("monthly_weights_audit").select("id").eq("month", month)).length, 3);
+});
+
 test("simultaneous overlapping inserts accept exactly one request", async () => {
   const fields = {
     user_id: aid,
