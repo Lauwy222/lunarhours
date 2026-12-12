@@ -210,6 +210,36 @@ h2 + p {
 .sidebar nav a:hover:not(.active) {
   background: #243c35;
 }
+.agenda-count {
+  border-radius: 20px;
+  padding: 1px 7px;
+  font-size: 11px;
+  color: #172c2a;
+  background: #d7f6b6;
+}
+.agenda-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.week-summary {
+  padding: 18px 22px;
+  overflow-wrap: anywhere;
+}
+.week-summary summary, .agenda-inbox summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.week-summary details {
+  margin-top: 8px;
+  color: #48604d;
+  font-size: 13px;
+}
+.week-summary p {
+  margin-top: 8px;
+}
 .sidebar-bottom {
   border-top: 1px solid #2c413a;
   margin-top: 24px;

@@ -1,0 +1,38 @@
+import type { Json } from "./database.types";
+import { supabase } from "./client";
+import type { Schedule } from "../lib/agenda";
+
+export async function schedule(from: string, until: string) {
+  const { data, error } = await supabase.rpc("agenda_read", {
+    p_from: from,
+    p_until: until,
+  });
+  if (error || !data) throw error ?? new Error("Agenda niet beschikbaar");
+  return data as unknown as Schedule;
+}
+export async function agendaAction(
+  action: "read" | "unread" | "cancel" | "create" | "edit" | "respond",
+  payload: Json = {},
+) {
+  const { data, error } = await supabase.rpc("agenda_action", {
+    p_action: action,
+    p_data: payload,
+  });
+  if (error) {
+    const messages: Record<string, string> = {
+      stale_event:
+        "De afspraak is gewijzigd of geannuleerd. Vernieuw de agenda en controleer de tijden.",
+      event_ended: "Deze shift is al afgelopen.",
+      invalid_availability: "Kies een geldig tijdvak binnen de shift.",
+      invalid_guests:
+        "Kies actieve teamleden en controleer wie verantwoordelijk is.",
+      access_denied: "Je hebt geen toegang tot deze actie.",
+    };
+    throw new Error(
+      messages[error.message] ??
+        "Opslaan is niet bevestigd. Vernieuw de agenda en controleer de afspraak.",
+    );
+  }
+  if (action !== "unread") window.dispatchEvent(new Event("agenda-update"));
+  return data;
+}

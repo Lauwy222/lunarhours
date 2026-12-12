@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { Loading, Notice } from "./ui";
 import { Avatar } from "./Avatar";
+import { AgendaLink } from "./AgendaLink";
 
 export function Guard({ admin = false }: { admin?: boolean }) {
   const { session, profile, aal, loading, failed, recovery, refresh, logout } =
@@ -61,6 +62,7 @@ export function Shell() {
           <NavLink to="/entries/new">
             ＋ <span>Uren toevoegen</span>
           </NavLink>
+          <AgendaLink />
           <NavLink to="/stock">
             ▤ <span>Verbruik & voorraad</span>
           </NavLink>

@@ -1,14 +1,30 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-11 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
+
+PR #33. De SQL-suite en tien integratietests zijn geslaagd, inclusief aanmelding met eigen tijden en beveiliging tegen andermans account, verschoven of geannuleerde afspraken. Migratie 20261212155334_team_agenda staat op Supabase. RLS voor alle vijf tabellen, geen rechtstreekse inserts en geen anonieme schrijfacties bevestigd. Lokaal slagen 38 tests, typecheck, lint en bundeling. Afzonderlijke DOM-proef met gesimuleerde data bevestigt navigatie per week/maand, klant inplannen, aanmelden van 11.00 tot 14.30 uur en afmelden. Controleer CI voor de volledige PR en de live build. Handmatige telefoonproef blijft open.
+
+Bijstelling 12 december. Prioriteit is aanmelden voor shifts. Volgens de gebruiker werkt Supabase Auth-mail, maar andere mails mogen voorlopig wachten als de koppeling ontbreekt. Er is geen aparte SMTP-configuratie voor agendamails beschikbaar. Geen maildienst of verzending activeren. Houd meldingen in de app en bouw tijden per shift.
+
+12 december. Nieuwe opdracht voor #2. Klanten inplannen, eigen beschikbaarheid van/tot, weekmail maandag 08.00 uur en herinnering de dag ervoor om 18.00 uur via de bestaande SMTP-server, Nederlandse tijd. Uitgangspunt is main a49bdb9. PR #33 gestart met de afgeschermde agenda en integratietest (10ea108). Wijzigingen van begin of einde vragen opnieuw bevestiging. Alleen de beheerder en genodigden zien de klantgegevens. Bouw nu de weergave en mailplanning. Geen echte testmails naar het team.
+
+12 december. Statusvraag beantwoord. GitHub main a49bdb9 heeft groene controles. Er zijn 25 open issues (#2–26, inclusief roadmap en ontwikkelworkflow). De vier concept-PR’s #27–30 hebben mergeconflicten en mislukte Cloudflare-previews op hun laatste commit. De GitHub-tests op die commits zijn groen. Supabase meldt nog openbare registratie en actieve passkeys. Nieuwe profielen zijn standaard inactief.
+
+Aanbevolen volgende stap bij verdere ontwikkeling is #3 en #4 oppakken. Werk #27 bij tegen main, controleer de uitnodigingsflow en echte mailaflevering en rond de productie-instellingen af. De gedeelde planning staat in #2. Bij #5 en #11 zijn profiel en barcodes gedeeltelijk geleverd. Geen wijzigingen aan de applicatie of productie voor deze statusvraag.
+
+## Profiel en passkeys
 
 11 december. De gebruiker wil het profiel openen via naam en foto en passkeys gebruiken. Supabase meldt passkeys actief en geeft hrs.lunarcustoms.com als RP ID. In src/components/Shell.tsx en src/styles.css is de losse link vervangen door de klikbare identiteit, ook mobiel. In src/data/client.ts, src/auth, src/main.tsx en src/routes/Profile.tsx staan de inlogknop en het toevoegen, hernoemen en verwijderen van eigen passkeys. Wachtwoord, herstel en de bestaande MFA-controle blijven gelden. Typecheck, lint en de 31 bestaande tests zijn geslaagd.
 
 npm.cmd run check geslaagd met 35 tests, inclusief vier tests in tests/passkeys.test.ts. De afzonderlijke lokale DOM-proef met een gesimuleerde Supabase-client bevestigde dat annuleren het wachtwoordformulier vrijgeeft, herstel de knop verbergt en toevoegen, hernoemen en verwijderen het overzicht vernieuwen. Vite geeft de bestaande waarschuwing voor de omvang van de hoofdbundel.
 
-Hervat bij de PR voor profielnavigatie en passkeys vanaf main 9e15115. Controleer CI en de Cloudflare-build. Test daarna op het eigen apparaat via de naam, Passkeys, Passkey toevoegen, uitloggen en Inloggen met passkey. Bij een al gekoppelde passkey volstaat inloggen. Er is geen echte passkey voor de gebruiker geregistreerd of verwijderd.
+PR #32 op 75bf523 is gemerged als a49bdb9. De preview en applicatiecontroles slaagden, evenals een lokale proef met de echte SDK en gesimuleerde browser en server. Bij run 48891030051 was poort 54322 op de runner bezet. De nieuwe databasejob slaagde met de SQL-suite en negen integratietests. In .tmp/remote-20261211.git is origin/main bijgewerkt. Alle 56 bestanden behalve deze aanvullende notities komen overeen. De hoofdwerkmap heeft nog de oudere alleen-lezen Git-index.
+
+Afgerond op productie. GitHub-run 48891553410 en Cloudflare zijn groen. /login en /profile gaven HTTP 200. De live modules index-CIZpJXYg en Profile-BHab9xy6 komen overeen met de lokale build en bevatten de profiellink, inlogknop, passkeybeheer en bestaande MFA-controle.
+
+Test op het eigen apparaat via de naam, Passkeys, Passkey toevoegen, uitloggen en Inloggen met passkey. Bij een al gekoppelde passkey volstaat inloggen. Er is geen echte passkey voor de gebruiker geregistreerd of verwijderd.
 
 ## Eerdere oplevering
 

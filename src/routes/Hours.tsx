@@ -20,6 +20,7 @@ import {
 import { currentMonth, duration, local, minutes } from "../lib/time";
 import { summarize } from "../lib/report";
 import { downloadCsv, entriesCsv } from "../lib/csv";
+import { PersonalWeek } from "../components/PersonalWeek";
 
 export function EntryTable({
   entries,
@@ -138,6 +139,7 @@ export function Hours({ all = false }: { all?: boolean }) {
           ＋ Werkmoment toevoegen
         </Link>
       </PageTitle>
+      {!all && <PersonalWeek user={profile!.id} />}
       <div className="section-bar">
         <h2>{all ? "Registraties" : "Jouw maandoverzicht"}</h2>
         <MonthPicker month={month} onChange={setMonth} />
