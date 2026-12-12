@@ -366,8 +366,55 @@ test("last-item concurrency, idempotency, cross-actor conflict and reversal", as
     1,
   );
 });
+test("agenda protects invitations, individual availability, revisions and cancellations", async () => {
+  const action = (client, p_action, p_data) => client.rpc("agenda_action", { p_action, p_data });
+  const id = randomUUID();
+  const day = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10);
+  const at = hour => day + "T" + hour + ":00:00Z";
+  const read = client => client.rpc("agenda_read", {p_from:at("08"),p_until:at("19")});
+  const event = {id, title:"Montage", customer:"Test", starts:at("09"), ends:at("17"),
+    category:"customer", notes:"", location:"Werkplaats", guests:[aid], owner_id:aid};
+  for (const actor of [a, adminAal1]) assert.ok((await action(actor,"create",event)).error);
+  assert.equal(ok(await action(admin,"create",event)),id);
+  assert.ok((await action(admin,"create",event)).error);
+  assert.equal(ok(await read(b)).events.length,0);
+  const notice = ok(await read(a)).notices[0];
+  assert.equal(notice.kind,"invite");
+  ok(await action(b,"read",{id:notice.id}));
+  assert.equal(ok(await action(a,"unread",{})),1);
+  const response = {id, revision:1, status:"yes",available_from:at("11"),available_to:at("14")};
+  assert.ok((await action(b,"respond",{...response,user_id:aid})).error);
+  assert.ok((await action(a,"respond",{...response,available_from:at("08")})).error);
+  assert.ok((await action(a,"respond",{...response,available_to:at("11")})).error);
+  ok(await action(a,"respond",response));
+  assert.equal(ok(await action(a,"unread",{})),0);
+  const guest = ok(await read(admin)).events[0].guests[0];
+  assert.equal(guest.status,"yes");
+  assert.equal(Date.parse(guest.available_from),Date.parse(at("11")));
+  assert.equal(Date.parse(guest.available_to),Date.parse(at("14")));
+  ok(await action(a,"preferences",{weekly:true,tomorrow:true}));
+  assert.equal(ok(await read(b)).prefs.weekly,false);
+  assert.equal(ok(await read(a)).prefs.tomorrow,true);
+  const edit = {...event,revision:1,ends:at("18"),guests:[aid,bid]};
+  assert.ok((await action(a,"edit",edit)).error);
+  ok(await action(admin,"edit",edit));
+  assert.ok((await action(admin,"edit",edit)).error);
+  assert.ok((await action(a,"respond",response)).error);
+  assert.equal(ok(await read(a)).notices[0].kind,"moved");
+  assert.ok(ok(await read(admin)).events[0].guests.every(g=>g.status==="pending" && !g.available_from));
+  ok(await action(b,"respond",{...response,revision:2,status:"no",user_id:aid}));
+  const guests = ok(await read(a)).events[0].guests;
+  assert.equal(guests.find(g=>g.user_id===aid).status,"pending");
+  assert.equal(guests.find(g=>g.user_id===bid).available_to,null);
+  assert.ok((await action(b,"cancel",{id,revision:2})).error);
+  ok(await action(admin,"cancel",{id,revision:2}));
+  assert.equal(ok(await read(a)).notices[0].kind,"cancelled");
+  assert.ok((await action(a,"respond",{...response,revision:3})).error);
+  assert.equal(sql(`select count(*) from private.agenda_history where event_id='${uuid(id)}'`),"5");
+});
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));
+  assert.ok((await a.rpc("agenda_action",{p_action:"unread",p_data:{}})).error);
   denied(await a.from("profiles").select("*"));
   denied(await a.from("time_entries").select("*"));
   assert.ok(
