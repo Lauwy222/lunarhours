@@ -64,11 +64,12 @@ export function Shell() {
           </NavLink>
           <AgendaLink />
           <NavLink to="/stock">
-            ▤ <span>Verbruik & voorraad</span>
+            ▤ <span>Garagevoorraad</span>
           </NavLink>
           {admin && (
             <>
               <p className="nav-label">BEHEER</p>
+              <NavLink to="/customers">◎ <span>Klanten</span></NavLink>
               <NavLink end to="/admin">
                 ◉ <span>Teamoverzicht</span>
               </NavLink>

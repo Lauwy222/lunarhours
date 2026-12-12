@@ -86,7 +86,7 @@ async function user(name, role = "member") {
   );
   const client = createClient(url, key, options);
   const signed = ok(await client.auth.signInWithPassword({ email, password }));
-  return { client, id, token: signed.session.access_token };
+  return { client, id, token: signed.session.access_token, password };
 }
 before(async () => {
   assert.equal(
@@ -412,9 +412,103 @@ test("agenda protects invitations, individual availability, revisions and cancel
   assert.ok((await action(a,"respond",{...response,revision:3})).error);
   assert.equal(sql(`select count(*) from private.agenda_history where event_id='${uuid(id)}'`),"5");
 });
+test("customer records, linked vehicles, reservations, actual usage and reversals", async () => {
+  const rpc=(client,name)=>(p_action,p_data={})=>client.rpc(name,{p_action,p_data});
+  const crm=rpc(admin,"crm"), act=rpc(admin,"agenda_action"), stock=rpc(admin,"workshop");
+  for(const client of [a,adminAal1,createClient(url,key,options)]) assert.ok((await rpc(client,"crm")("list")).error);
+  const customer={name:"Test BV",company:"Test",email:"test@example.test",phone:"123",address:"Test",notes:"Private"};
+  const customer_id=ok(await crm("save_customer",customer));
+  const other=ok(await crm("save_customer",{...customer,name:"Other"}));
+  const car={customer_id,make:"Mazda",model:"3",variant:"GT",year:2019,plate:"XX-11-XX",vin:"TEST",color:"red",notes:"Blue lighting"};
+  const vehicle_id=ok(await crm("save_vehicle",car));
+  assert.ok((await crm("save_vehicle",{...car,plate:"xx11xx",vin:""})).error);
+  ok(await crm("save_vehicle",{...car,plate:"",vin:""}));
+  const event={id:randomUUID(),title:"Tint",customer_id,vehicle_id,category:"customer",customer_brief:"Rear windows",
+    location:"Test",notes:"",guests:[aid],starts:"2098-01-21T09:00:00Z",ends:"2098-01-21T14:00:00Z"};
+  assert.ok((await act("create",{...event,customer_id:other})).error);
+  ok(await act("create",event));
+  const second=randomUUID();
+  ok(await act("create",{...event,id:second}));
+  const e=ok(await a.rpc("agenda_read",{p_from:"2098-01-21T00:00:00Z",p_until:"2098-01-22T00:00:00Z"})).events[0];
+  assert.equal(e.customer,customer.name);
+  assert.equal(e.customer_brief,event.customer_brief);
+  assert.match(e.vehicle,/Mazda/);
+  const link={customer_id,event_id:event.id};
+  assert.ok((await rpc(b,"crm")("detail",link)).error);
+  assert.ok((await rpc(a,"crm")("detail",{...link,customer_id:other})).error);
+  const view=ok(await rpc(a,"crm")("detail",link));
+  assert.equal(view.vehicles.length,1);
+  assert.equal(view.vehicles[0].vin,undefined);
+  assert.equal(view.customer.notes,undefined);
+  assert.equal(view.events.length,1);
+  const full=ok(await crm("detail",link));
+  assert.equal(full.vehicles.length,2);
+  assert.equal(full.events.length,2);
+  assert.ok((await crm("archive_customer",{customer_id,revision:full.customer.revision})).error);
+  const material=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Test fibres",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
+  const move=(kind,delta)=>admin.rpc("move_stock",{p_id:randomUUID(),p_product:material.id,p_kind:kind,p_delta:delta});
+  ok(await move("add",100));
+  const base={event_id:event.id,revision:1,product_id:material.id,quantity:80,expected:0};
+  assert.ok((await rpc(a,"workshop")("reserve",base)).error);
+  const pair=[base,{...base,event_id:second}];
+  const results=await Promise.all(pair.map(p=>stock("reserve",p)));
+  assert.equal(results.filter(r=>!r.error).length,1);
+  const hold=pair[results.findIndex(r=>!r.error)];
+  assert.ok((await move("consume",-21)).error);
+  assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,20);
+  assert.ok(ok(await stock("detail",hold)).items.every(i=>i.name!=="Test snack"));
+  const use={...hold,quantity:65,expected:80,request_id:randomUUID()};
+  assert.ok((await rpc(b,"workshop")("consume",use)).error);
+  ok(await rpc(a,"workshop")("consume",use));
+  ok(await rpc(a,"workshop")("consume",use));
+  assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,35);
+  assert.equal(ok(await stock("detail",hold)).usage.length,1);
+  ok(await admin.rpc("move_stock",{p_id:randomUUID(),p_product:material.id,p_kind:"reverse",p_delta:65,p_notes:"Test reversal",p_reverses:use.request_id}));
+  assert.equal(ok(await stock("detail",hold)).usage[0].reversed,true);
+  ok(await stock("reserve",hold));
+  ok(await act("cancel",{id:hold.event_id,revision:1}));
+  assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,100);
+  assert.ok((await stock("reserve",hold)).error);
+});
+test("own account settings rotate password and request confirmed email change", async () => {
+  const {client,id,password:current_password}=await user("settings");
+  const original=ok(await client.auth.getUser()).user.email;
+  const password="Temporary-"+randomUUID()+"!";
+  ok(await client.auth.updateUser({password,current_password}));
+  const fresh=createClient(url,key,options);
+  assert.equal(ok(await fresh.auth.signInWithPassword({email:original,password})).user.id,id);
+  const next="settings-"+randomUUID()+"@lunarhrs.test";
+  const pending=ok(await fresh.auth.updateUser({email:next})).user;
+  assert.equal(pending.id,id);
+  // Local Auth can auto-confirm email changes. Hosted Auth may require confirmation.
+  if(pending.email!==next){
+    assert.equal(pending.email,original);
+    assert.equal(pending.new_email,next);
+  }
+});
+test("manage-users requires MFA and can invite two members through local SMTP", async () => {
+  const invite = (client, email) => client.functions.invoke("manage-users", {
+    body: { action: "invite", name: "Garage test", email },
+  });
+  const email = () => `invitation-${randomUUID()}@lunarhrs.test`;
+  const refused = await invite(adminAal1, email());
+  assert.equal(refused.response?.status, 403);
+  assert.equal((await refused.response.json()).source, "manage-users");
+  for (const address of [email(), email()]) {
+    const result = await invite(admin, address);
+    if (result.error) assert.fail((await result.response?.json())?.message ?? result.error.message);
+    assert.equal(result.response?.status, 200);
+    assert.equal(result.data.message, "Uitnodiging verstuurd.");
+    assert.equal(sql(`select count(*) from public.profiles p join auth.users u on u.id=p.id
+      where u.email='${address}' and p.role='member' and p.is_active and p.display_name='Garage test';`), "1");
+  }
+});
+
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));
   assert.ok((await a.rpc("agenda_action",{p_action:"unread",p_data:{}})).error);
+  assert.ok((await a.rpc("crm",{p_action:"list",p_data:{}})).error);
+  assert.ok((await a.rpc("workshop",{p_action:"summary",p_data:{}})).error);
   denied(await a.from("profiles").select("*"));
   denied(await a.from("time_entries").select("*"));
   assert.ok(

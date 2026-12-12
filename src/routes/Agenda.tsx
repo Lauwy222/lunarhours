@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { AppointmentStock } from "../components/AppointmentStock";
 import { useAuth } from "../auth/AuthProvider";
 import { Empty, Loading, Notice, PageTitle, useLoad } from "../components/ui";
 import { EditShift, Respond } from "../components/ShiftForms";
@@ -63,7 +64,13 @@ function ShiftCard({
         <span className="shift-title">
           <strong>{e.title}</strong>
           <small>
-            {[e.customer || categories[e.category], e.location]
+            {[
+              e.vehicle ||
+                (e.customer_id
+                  ? categories[e.category]
+                  : e.customer || categories[e.category]),
+              e.location,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </small>
@@ -90,8 +97,22 @@ function ShiftCard({
         </span>
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
+      {e.customer_id && (admin || !e.cancelled) && (
+        <Link
+          className="shift-customer"
+          to={"/customers/" + e.customer_id + "?event=" + e.id}
+        >
+          {e.customer} <span>Bekijk klant en auto →</span>
+        </Link>
+      )}
       {expanded && (
         <div className="shift-detail">
+          {e.customer_brief && (
+            <div className="crm-note">
+              <strong>Afgesproken met de klant</strong>
+              <p>{e.customer_brief}</p>
+            </div>
+          )}
           {e.notes && <p className="shift-notes">{e.notes}</p>}
           <div className="shift-columns">
             <section>
@@ -125,6 +146,7 @@ function ShiftCard({
               />
             )}
           </div>
+          <AppointmentStock shift={e} admin={admin} />
           {admin && !e.cancelled && (
             <div className="shift-buttons shift-admin">
               <button disabled={busy} onClick={edit}>
@@ -157,7 +179,9 @@ export function Agenda() {
         : "week";
   const selected = params.get("shift") || "";
   const { begin, end, from, until } = period(date, view);
-  const [editor, setEditor] = useState<Shift | "new" | null>(null);
+  const [editor, setEditor] = useState<Shift | "new" | null>(() =>
+    admin && params.has("customer") ? "new" : null,
+  );
   const [busy, setBusy] = useState(false),
     [feedback, setFeedback] = useState(""),
     [error, setError] = useState("");
@@ -226,7 +250,7 @@ export function Agenda() {
     navigate(d, view, id);
     refresh(
       editor === "new"
-        ? "Afspraak ingepland. Genodigden zien de shift in hun agenda."
+        ? "Afspraak ingepland. Reserveer hieronder de benodigde materialen."
         : "Afspraak bijgewerkt.",
     );
   }
@@ -268,9 +292,11 @@ export function Agenda() {
       {editor && data ? (
         <EditShift
           shift={editor === "new" ? undefined : editor}
+          initialCustomer={params.get("customer")}
+          initialVehicle={params.get("vehicle")}
           day={date}
           people={data.team}
-          close={() => setEditor(null)}
+          close={() => navigate(date, view, selected, true)}
           saved={saved}
         />
       ) : (

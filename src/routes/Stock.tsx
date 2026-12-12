@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { BarcodeScanner } from "../components/BarcodeScanner";
-import { foodCategories, normalizeBarcode, type FoodSuggestion } from "../../supabase/functions/_shared/food";
+import { normalizeBarcode } from "../../supabase/functions/_shared/food";
+import { Link } from "react-router-dom";
+import { stockLinks, appointmentUrl } from "../data/workshop";
+import { garageCategories, garageMatch } from "../lib/garage";
 import {
   allPages,
   friendlyError,
@@ -36,15 +39,16 @@ export function Stock({ admin = false }: { admin?: boolean }) {
   } | null>(null);
   const [editing, setEditing] = useState<Product | "new" | null>(null),
     [feedback, setFeedback] = useState("");
-  const [scanning, setScanning] = useState(false), [barcode, setBarcode] = useState(""),
-    [scanKind, setScanKind] = useState("consume"), [looking, setLooking] = useState(false),
-    [scanError, setScanError] = useState(""), [categoryFilter, setCategoryFilter] = useState(""),
-    [draft, setDraft] = useState<Partial<FoodSuggestion> | null>(null);
-  const lookupRequest = useRef(0);
-  useEffect(() => () => { lookupRequest.current++; }, []);
+  const [scanning, setScanning] = useState(false),
+    [barcode, setBarcode] = useState(""),
+    [scanKind, setScanKind] = useState("consume"),
+    [search, setSearch] = useState(""),
+    [scanError, setScanError] = useState(""),
+    [categoryFilter, setCategoryFilter] = useState(""),
+    [draft, setDraft] = useState<{ barcode: string } | null>(null);
   const state = useLoad(async () => {
     const { start, end } = monthBounds(month);
-    const [products, movements, people] = await Promise.all([
+    const [products, movements, people, links] = await Promise.all([
       allPages<Product>((from, to) =>
         supabase
           .from("stock_products")
@@ -64,6 +68,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
           .range(from, to),
       ),
       admin ? profiles() : Promise.resolve([]),
+      stockLinks(start, end),
     ]);
     const report = admin
       ? await allPages((from, to) =>
@@ -74,34 +79,62 @@ export function Stock({ admin = false }: { admin?: boolean }) {
             .range(from, to),
         )
       : [];
-    return { products, movements, people, report };
+    const garage = products.filter((p) =>
+      Object.hasOwn(garageCategories, p.category),
+    );
+    const ids = new Set(garage.map((p) => p.id));
+    return {
+      products: garage,
+      movements: movements.filter((m) => ids.has(m.product_id)),
+      people,
+      report: report.filter((r) => ids.has(r.product_id)),
+      links,
+    };
   }, [month, admin]);
   const closeScanner = useCallback(() => setScanning(false), []);
-  const findBarcode = useCallback(async (input: string) => {
-    const request = ++lookupRequest.current;
-    setScanning(false); setScanError(""); setFeedback(""); setLooking(false);
-    const code = normalizeBarcode(input);
-    if (!code) { setScanError("Voer een geldige EAN/UPC-barcode in (8, 12, 13 of 14 cijfers)."); return; }
-    setBarcode(code); setEditing(null); setAction(null); setDraft(null);
-    const product = state.data?.products.find((p) => p.barcode === code);
-    if (product) {
-      if (!product.is_active) { setScanError("Dit product is inactief. Activeer het eerst via Bewerken."); return; }
-      setAction({ product, kind: scanKind });
-      setFeedback(`${product.name} · ${foodCategories[product.category as keyof typeof foodCategories]}. Nog ${product.stock_quantity} ${product.unit} op voorraad.`);
-      return;
-    }
-    setLooking(true);
-    try {
-      const { data, error } = await supabase.functions.invoke<{ product: FoodSuggestion | null; message: string }>("lookup-food", { body: { barcode: code } });
-      if (request !== lookupRequest.current) return;
-      const suggestion = error ? null : data?.product;
-      setDraft(suggestion ?? { barcode: code });
-      if (admin) setEditing("new");
-      if (error) setScanError("Productherkenning is nu niet beschikbaar. Een beheerder kan het product handmatig toevoegen.");
-      else setFeedback(suggestion ? `${suggestion.name} — ${foodCategories[suggestion.category]}. ${admin ? "Controleer en sla het product op; registreer daarna de voorraad." : "Nog niet in jullie voorraad. Vraag een beheerder dit product toe te voegen."}` : "Deze barcode is nog niet bekend. Een beheerder kan naam en categorie invullen.");
-    } catch { if (request === lookupRequest.current) { setDraft({ barcode: code }); if (admin) setEditing("new"); setScanError("Opzoeken is niet gelukt. Je kunt het product handmatig toevoegen."); } }
-    finally { if (request === lookupRequest.current) setLooking(false); }
-  }, [state.data?.products, scanKind, admin]);
+  const findBarcode = useCallback(
+    (input: string) => {
+      setScanning(false);
+      setScanError("");
+      setFeedback("");
+      const code = normalizeBarcode(input);
+      if (!code) {
+        setScanError(
+          "Voer een geldige EAN/UPC-barcode in (8, 12, 13 of 14 cijfers).",
+        );
+        return;
+      }
+      setBarcode(code);
+      setEditing(null);
+      setAction(null);
+      setDraft(null);
+      const product = state.data?.products.find((p) => p.barcode === code);
+      if (product) {
+        if (!product.is_active) {
+          setScanError(
+            "Dit product is inactief. Activeer het eerst via Bewerken.",
+          );
+          return;
+        }
+        setAction({ product, kind: scanKind });
+        setFeedback(
+          `${product.name} · ${garageCategories[product.category as keyof typeof garageCategories]}. Nog ${product.stock_quantity} ${product.unit} op voorraad.`,
+        );
+        return;
+      }
+      if (admin) {
+        setDraft({ barcode: code });
+        setEditing("new");
+        setFeedback(
+          "Nieuwe barcode. Vul het artikel en de garagecategorie in.",
+        );
+      } else
+        setScanError(
+          "Deze barcode is niet gekoppeld. Vraag een beheerder het artikel toe te voegen.",
+        );
+    },
+    [state.data?.products, scanKind, admin],
+  );
   const saved = () => {
     setAction(null);
     setEditing(null);
@@ -110,6 +143,12 @@ export function Stock({ admin = false }: { admin?: boolean }) {
     state.reload();
   };
   const names = new Map(state.data?.people.map((p) => [p.id, p.display_name]));
+  const articles =
+    state.data?.products.filter(
+      (p) =>
+        (!categoryFilter || p.category === categoryFilter) &&
+        garageMatch(p, search),
+    ) ?? [];
   const visible =
     state.data?.movements.filter(
       (m) =>
@@ -119,33 +158,83 @@ export function Stock({ admin = false }: { admin?: boolean }) {
   return (
     <>
       <PageTitle
-        title={admin ? "Voorraadbeheer" : "Verbruik & voorraad"}
+        title={admin ? "Voorraadbeheer" : "Garagevoorraad"}
         description={
           admin
-            ? "Eten en drinken, voorraad en verbruik per teamlid."
-            : "Eten of drinken gepakt? Scan de barcode of kies het product."
+            ? "Beheer fibres, stermodules, kabels, folie en andere werkplaatsartikelen."
+            : "Boek materialen voor een klant via de afspraak. Kies hieronder los verbruik."
         }
       >
         {admin && (
-          <button className="primary" disabled={looking} onClick={() => { setDraft(null); setEditing("new"); }}>
-            ＋ Product toevoegen
+          <button
+            className="primary"
+            onClick={() => {
+              setDraft(null);
+              setEditing("new");
+            }}
+          >
+            ＋ Artikel toevoegen
           </button>
         )}
       </PageTitle>
       <Notice>{feedback}</Notice>
       <Notice error>{state.error}</Notice>
       <section className="panel form-panel">
-        <h2>Eten & drinken scannen</h2>
-        <form className="barcode-form" onSubmit={(e) => { e.preventDefault(); void findBarcode(barcode); }}>
-          <label>Actie<select value={scanKind} onChange={(e) => setScanKind(e.target.value)} disabled={looking || scanning}><option value="consume">Verbruiken</option><option value="add">Aanvullen</option></select></label>
-          <label>Barcode<input inputMode="numeric" autoComplete="off" maxLength={24} value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="Scan of typ EAN/UPC" disabled={looking} /></label>
-          <button disabled={looking || state.loading || Boolean(state.error) || scanning}>{looking ? "Opzoeken…" : "Opzoeken"}</button>
-          <button type="button" className="primary" disabled={looking || state.loading || Boolean(state.error) || scanning} onClick={() => { setScanError(""); setFeedback(""); setScanning(true); }}>Scan met camera</button>
+        <h2>Garageartikel scannen</h2>
+        <form
+          className="barcode-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void findBarcode(barcode);
+          }}
+        >
+          <label>
+            Actie
+            <select
+              value={scanKind}
+              onChange={(e) => setScanKind(e.target.value)}
+              disabled={scanning}
+            >
+              <option value="consume">Verbruiken</option>
+              <option value="add">Aanvullen</option>
+            </select>
+          </label>
+          <label>
+            Barcode
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={24}
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              placeholder="Scan of typ EAN/UPC"
+            />
+          </label>
+          <button disabled={state.loading || Boolean(state.error) || scanning}>
+            Opzoeken
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={state.loading || Boolean(state.error) || scanning}
+            onClick={() => {
+              setScanError("");
+              setFeedback("");
+              setScanning(true);
+            }}
+          >
+            Scan met camera
+          </button>
         </form>
         <Notice error>{scanError}</Notice>
-        <p className="fine">Onbekende producten worden opgezocht in <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (ODbL). Naam en categorie zijn een voorstel; de beheerder kan ze aanpassen.</p>
+        <p className="fine">
+          De scanner zoekt alleen in onze garagevoorraad. Heeft het artikel geen
+          barcode? Zoek hieronder op naam of categorie.
+        </p>
       </section>
-      {scanning && <BarcodeScanner onScan={findBarcode} onClose={closeScanner} />}
+      {scanning && (
+        <BarcodeScanner onScan={findBarcode} onClose={closeScanner} />
+      )}
       {action && (
         <MovementForm
           key={`${action.product.id}-${action.kind}-${action.original?.id ?? ""}`}
@@ -169,18 +258,39 @@ export function Stock({ admin = false }: { admin?: boolean }) {
         state.data && (
           <>
             <div className="section-bar stock-categories">
-              <h2>Eten & drinken in de werkplaats</h2>
-              <select aria-label="Voorraadcategorie" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">Alle categorieën</option>{Object.entries(foodCategories).map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select>
+              <h2>Artikelen ({articles.length})</h2>
+              <input
+                className="article-search"
+                type="search"
+                placeholder="Zoek fibres, module of kabel"
+                aria-label="Zoek garageartikel"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <select
+                aria-label="Voorraadcategorie"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="">Alle categorieën</option>
+                {Object.entries(garageCategories).map(([key, label]) => (
+                  <option value={key} key={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </div>
             {!state.data.products.length ? (
               <Empty>
                 Er zijn nog geen producten. De beheerder kan deze toevoegen.
               </Empty>
-            ) : categoryFilter && !state.data.products.some((p) => p.category === categoryFilter) ? (
-              <Empty>Er zijn geen producten in deze categorie.</Empty>
+            ) : !articles.length ? (
+              <Empty>
+                Geen artikelen gevonden. Controleer je zoekterm of categorie.
+              </Empty>
             ) : (
               <div className="product-grid">
-                {state.data.products.filter((p) => !categoryFilter || p.category === categoryFilter).map((p) => (
+                {articles.map((p) => (
                   <article
                     className={`product-card ${!p.is_active ? "inactive" : ""}`}
                     key={p.id}
@@ -192,22 +302,50 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                       </span>
                     </div>
                     <h3>{p.name}</h3>
-                    <p className="muted">{foodCategories[p.category as keyof typeof foodCategories] ?? "Nog indelen"}</p>
-                    {p.barcode && <small className="barcode-value">{p.barcode}</small>}
+                    <p className="muted">
+                      {garageCategories[
+                        p.category as keyof typeof garageCategories
+                      ] ?? "Nog indelen"}
+                    </p>
+                    {p.barcode && (
+                      <small className="barcode-value">{p.barcode}</small>
+                    )}
                     <div className="stock-number">
                       {p.stock_quantity.toLocaleString("nl-NL")}{" "}
                       <span>{p.unit}</span>
                     </div>
                     <div className="product-actions">
+                      <div className="stock-reservations">
+                        <strong>
+                          {p.stock_quantity -
+                            (state.data!.links.totals[p.id] || 0)}{" "}
+                          vrij · {state.data!.links.totals[p.id] || 0}{" "}
+                          gereserveerd
+                        </strong>
+                        {state
+                          .data!.links.holds.filter(
+                            (h) => h.product_id === p.id,
+                          )
+                          .map((h) => (
+                            <Link key={h.id} to={appointmentUrl(h)}>
+                              {local(h.starts).toFormat("dd-MM")} · {h.title} (
+                              {h.quantity} {p.unit})
+                            </Link>
+                          ))}
+                        <Link to="/agenda">Via afspraak boeken →</Link>
+                      </div>
                       {p.is_active && (
                         <>
                           <button
-                            disabled={p.stock_quantity === 0}
+                            disabled={
+                              p.stock_quantity <=
+                              (state.data!.links.totals[p.id] || 0)
+                            }
                             onClick={() =>
                               setAction({ product: p, kind: "consume" })
                             }
                           >
-                            − Verbruiken
+                            − Los verbruik
                           </button>
                           <button
                             onClick={() =>
@@ -227,7 +365,13 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                           >
                             Corrigeren
                           </button>
-                          <button onClick={() => { setDraft(null); setAction(null); setEditing(p); }}>
+                          <button
+                            onClick={() => {
+                              setDraft(null);
+                              setAction(null);
+                              setEditing(p);
+                            }}
+                          >
                             Bewerken
                           </button>
                         </>
@@ -297,7 +441,19 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                             {m.delta > 0 ? "+" : ""}
                             {m.delta}
                           </td>
-                          <td>{m.notes ?? "—"}</td>
+                          <td>
+                            {state.data!.links.links[m.id] ? (
+                              <Link
+                                to={appointmentUrl(
+                                  state.data!.links.links[m.id],
+                                )}
+                              >
+                                {state.data!.links.links[m.id].title} →
+                              </Link>
+                            ) : (
+                              (m.notes ?? "-")
+                            )}
+                          </td>
                           {admin && (
                             <td>
                               {["consume", "add"].includes(m.kind) && (
@@ -379,8 +535,8 @@ export function Stock({ admin = false }: { admin?: boolean }) {
         )
       )}
       <p className="fine">
-        Gebruik de basiseenheid: een tray met 24 blikjes registreer je als 24.
-        Mutaties worden niet verwijderd.
+        Boek in de basiseenheid van het artikel, bijvoorbeeld per stuk of per
+        centimeter folie. Mutaties worden niet verwijderd.
       </p>
     </>
   );
@@ -498,15 +654,16 @@ function ProductForm({
   onCancel,
 }: {
   product: Product | null;
-  draft: Partial<FoodSuggestion> | null;
+  draft: { barcode: string } | null;
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState(product?.name ?? draft?.name ?? ""),
+  const [name, setName] = useState(product?.name ?? ""),
     [unit, setUnit] = useState(product?.unit ?? "stuk"),
-    [barcode, setBarcode] = useState(product ? product.barcode ?? "" : draft?.barcode ?? ""),
-    [category, setCategory] = useState(product?.category ?? draft?.category ?? "other"),
-    [source, setSource] = useState(product ? product.catalog_source : draft?.source ?? null),
+    [barcode, setBarcode] = useState(
+      product ? (product.barcode ?? "") : (draft?.barcode ?? ""),
+    ),
+    [category, setCategory] = useState(product?.category ?? "material"),
     [active, setActive] = useState(product?.is_active ?? true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -514,7 +671,11 @@ function ProductForm({
     e.preventDefault();
     setBusy(true);
     setError("");
-    if (barcode.trim() && !normalizeBarcode(barcode)) { setError("Deze barcode is ongeldig. Controleer alle cijfers."); setBusy(false); return; }
+    if (barcode.trim() && !normalizeBarcode(barcode)) {
+      setError("Deze barcode is ongeldig. Controleer alle cijfers.");
+      setBusy(false);
+      return;
+    }
     const { error } = await supabase.rpc("save_stock_product", {
       p_id: product?.id ?? null!,
       p_name: name.trim(),
@@ -522,7 +683,7 @@ function ProductForm({
       p_active: active,
       p_barcode: barcode.trim() || null!,
       p_category: category,
-      p_source: source ?? null!,
+      p_source: null!,
     });
     if (error) {
       setError(friendlyError(error));
@@ -531,12 +692,34 @@ function ProductForm({
   }
   return (
     <form className="panel form-panel highlighted" onSubmit={save}>
-      <h2>{product ? "Product wijzigen" : "Nieuw product"}</h2>
+      <h2>{product ? "Artikel wijzigen" : "Nieuw artikel"}</h2>
       <div className="form-row">
-        <label>Barcode<input inputMode="numeric" maxLength={24} value={barcode} onChange={(e) => { setBarcode(e.target.value); setSource(null); }} placeholder="EAN/UPC (optioneel)" /></label>
-        <label>Categorie<select value={category} onChange={(e) => setCategory(e.target.value)}>{Object.entries(foodCategories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label>
+          Barcode
+          <input
+            inputMode="numeric"
+            maxLength={24}
+            value={barcode}
+            onChange={(e) => {
+              setBarcode(e.target.value);
+            }}
+            placeholder="EAN/UPC (optioneel)"
+          />
+        </label>
+        <label>
+          Categorie
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {Object.entries(garageCategories).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      {source === "openfoodfacts" && <p className="fine">Productgegevens van Open Food Facts (ODbL). Controleer naam, verpakking en categorie vóór opslaan.</p>}
       <div className="form-row">
         <label>
           Naam
@@ -552,7 +735,7 @@ function ProductForm({
           <input
             required
             maxLength={40}
-            placeholder="Bijvoorbeeld blikje"
+            placeholder="Bijvoorbeeld stuk, set, cm of meter"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
           />
@@ -573,7 +756,7 @@ function ProductForm({
       <Notice error>{error}</Notice>
       <div className="form-actions">
         <button className="primary" disabled={busy}>
-          {busy ? "Opslaan…" : "Product opslaan"}
+          {busy ? "Opslaan…" : "Artikel opslaan"}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}>
           Annuleren

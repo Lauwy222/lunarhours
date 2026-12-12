@@ -19,14 +19,18 @@ type AccountResponse = {
 async function accountsAction(
   body: Record<string, string>,
 ): Promise<AccountResponse> {
-  const { data, error } = await supabase.functions.invoke<AccountResponse>(
+  const { data, error, response } = await supabase.functions.invoke<AccountResponse>(
     "manage-users",
     { body },
   );
-  if (error || !data)
+  if (error || !data) {
+    const detail = await response?.json().catch(() => null);
+    if (detail?.source === "manage-users" && typeof detail.message === "string")
+      throw new Error(detail.message);
     throw new Error(
-      "Accountactie niet bevestigd. Controleer het overzicht voordat je opnieuw probeert. Controleer bij uitnodigen ook de e-mailconfiguratie.",
+      "Accountactie niet bevestigd. Controleer het overzicht voordat je opnieuw probeert.",
     );
+  }
   return data;
 }
 export function Users() {
@@ -45,6 +49,7 @@ export function Users() {
   }, []);
   async function invite(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     setFeedback("");
@@ -60,6 +65,7 @@ export function Users() {
       state.reload();
     } catch (e) {
       setError((e as Error).message);
+      state.reload();
     } finally {
       setBusy(false);
     }

@@ -7,11 +7,13 @@ import { Guard, Shell } from "./components/Shell";
 import { configured } from "./data/client";
 import { Loading } from "./components/ui";
 import "./styles.css";
+import "./workshop.css";
 
 const Hours = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Hours })),
 );
 const Agenda = lazy(() => import("./routes/Agenda").then((m) => ({ default: m.Agenda })));
+const Customers = lazy(() => import("./routes/Customers").then((m) => ({ default: m.Customers })));
 const Team = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Team })),
 );
@@ -55,11 +57,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route element={<Shell />}>
                   <Route index element={<Hours />} />
                   <Route path="/agenda" element={<Agenda />} />
+                  <Route path="/customers/:id" element={<Customers />} />
                   <Route path="/entries/new" element={<EntryEditor />} />
                   <Route path="/entries/:id/edit" element={<EntryEditor />} />
                   <Route path="/stock" element={<Stock />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route element={<Guard admin />}>
+                    <Route path="/customers" element={<Customers />} />
                     <Route path="/admin" element={<Team />} />
                     <Route path="/admin/entries" element={<Hours all />} />
                     <Route path="/admin/weights" element={<Weights />} />

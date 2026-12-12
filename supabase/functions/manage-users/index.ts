@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
+import { invitationFailure } from "./invitation.ts";
 
 const origins = new Set([
   "https://hrs.lunarcustoms.com",
@@ -25,7 +26,11 @@ Deno.serve(async (req: Request) => {
     status: number,
     message: string,
     extra: Record<string, unknown> = {},
-  ) => new Response(JSON.stringify({ message, ...extra }), { status, headers });
+  ) =>
+    new Response(
+      JSON.stringify({ source: "manage-users", message, ...extra }),
+      { status, headers },
+    );
   if (origin && !origins.has(origin)) return reply(403, "Geen toegang.");
   if (req.method === "OPTIONS")
     return new Response(null, { status: 204, headers });
@@ -118,11 +123,10 @@ Deno.serve(async (req: Request) => {
       const invitation = await service.auth.admin.inviteUserByEmail(email, {
         redirectTo: "https://hrs.lunarcustoms.com/auth/callback",
       });
-      if (invitation.error || !invitation.data.user)
-        return reply(
-          409,
-          "Uitnodigen is niet gelukt. Controleer of dit account al bestaat en of e-mail is ingesteld.",
-        );
+      if (invitation.error || !invitation.data.user) {
+        const failure = invitationFailure(invitation.error);
+        return reply(failure.status, failure.message);
+      }
       const id = invitation.data.user.id;
       const activated = await service
         .from("profiles")

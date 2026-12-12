@@ -1,0 +1,235 @@
+.crm-block,
+.crm-dialog,
+.customer-picker,
+.job-stock,
+.account-settings,
+.crm-detail,
+.crm-row,
+.stock-reservations,
+.shift-customer {
+  overflow-wrap: anywhere;
+}
+.crm-actions,
+.crm-contact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.crm-actions button,
+.crm-actions .button,
+.customer-picker button {
+  font-size: 13px;
+  padding: 9px 13px;
+  white-space: normal;
+}
+.crm-search input {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.crm-search button[aria-pressed="true"] {
+  background: #193631;
+  color: #fff;
+}
+.crm-list .crm-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr 20px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  text-decoration: none;
+}
+.crm-row:not(:last-child),
+.job-line {
+  border-bottom: 1px solid #e4e9e1;
+}
+.crm-row:hover,
+.crm-row:focus-visible {
+  background: #f3f8ed;
+}
+.crm-row:focus-visible {
+  outline-offset: -3px;
+}
+.crm-row small {
+  display: block;
+  color: #546958;
+  font-size: 13px;
+}
+.crm-dialog {
+  padding: 26px;
+  border: 0;
+  border-radius: 16px;
+  width: min(620px, 96vw);
+  max-height: 90dvh;
+  color: #172c2a;
+  box-shadow: 0 12px 50px #12282438;
+}
+.crm-dialog::backdrop {
+  background: #132725aa;
+}
+.crm-dialog fieldset,
+.account-settings fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+}
+.crm-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  column-gap: 16px;
+}
+.crm-fields label {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.crm-fields .wide {
+  grid-column: 1/-1;
+}
+.crm-fields input,
+.crm-fields select,
+.crm-dialog textarea {
+  min-width: 0;
+  width: 100%;
+}
+.crm-block {
+  padding: 22px 24px;
+}
+.crm-block h2 {
+  margin: 0;
+}
+.crm-block .crm-actions,
+.crm-fields + .crm-actions,
+.account-settings .crm-actions,
+.job-stock .crm-actions {
+  margin-top: 14px;
+}
+.crm-block .agenda-line .crm-actions,
+.job-line .crm-actions {
+  margin-top: 0;
+}
+.crm-cars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  gap: 16px;
+  margin: 16px 0 30px;
+}
+.crm-cars .panel {
+  margin: 0;
+}
+.crm-contact,
+.crm-back {
+  margin-top: 16px;
+  gap: 18px;
+}
+.crm-back {
+  font-size: 13px;
+}
+.crm-back + .page-title {
+  margin-top: 20px;
+}
+.plate {
+  background: #ffdb58;
+  color: #1c2330;
+  border-radius: 4px;
+  padding: 3px 9px;
+  border-left: 6px solid #244e99;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.crm-note,
+.customer-picker {
+  border-radius: 10px;
+  background: #f4f6f1;
+  margin: 14px 0;
+  padding: 16px;
+}
+.crm-note {
+  white-space: pre-line;
+}
+.crm-note p {
+  margin-top: 4px;
+}
+.customer-picker label:last-child {
+  margin-bottom: 0;
+}
+.shift-customer {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 22px 14px;
+  align-items: center;
+  width: fit-content;
+  font-weight: bold;
+}
+.shift-customer span {
+  font-size: 12px;
+  color: #496a50;
+  font-weight: 500;
+}
+.job-stock {
+  border-top: 1px solid #e4e9e1;
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.job-stock h4,
+.job-stock p {
+  margin-top: 12px;
+}
+.job-stock p,
+.job-stock a,
+.job-line {
+  font-size: 13px;
+}
+.job-line {
+  padding: 12px 0;
+}
+.stock-reservations {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 6px;
+  font-size: 12px;
+  margin: 6px 0;
+}
+@media (max-width: 720px) {
+  .crm-list .crm-row {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 6px;
+    padding: 17px;
+  }
+  .crm-row span:nth-child(2),
+  .crm-row span:nth-child(3) {
+    grid-column: 1;
+  }
+  .crm-row span:last-child {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .crm-dialog,
+  .crm-block {
+    padding: 16px;
+  }
+  .crm-detail .page-title h1 {
+    font-size: 26px;
+  }
+  .shift-customer {
+    padding: 4px 16px 12px;
+  }
+  .crm-contact {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .customer-picker {
+    padding: 12px;
+  }
+}
+.stock-categories .article-search {
+  flex: 1 1 230px;
+  min-width: 0;
+  max-width: 440px;
+}
+.stock-categories select {
+  width: auto;
+  max-width: 100%;
+}
