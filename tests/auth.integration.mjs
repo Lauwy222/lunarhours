@@ -486,6 +486,24 @@ test("own account settings rotate password and request confirmed email change", 
     assert.equal(pending.new_email,next);
   }
 });
+test("manage-users requires MFA and can invite two members through local SMTP", async () => {
+  const invite = (client, email) => client.functions.invoke("manage-users", {
+    body: { action: "invite", name: "Garage test", email },
+  });
+  const email = () => `invitation-${randomUUID()}@lunarhrs.test`;
+  const refused = await invite(adminAal1, email());
+  assert.equal(refused.response?.status, 403);
+  assert.equal((await refused.response.json()).source, "manage-users");
+  for (const address of [email(), email()]) {
+    const result = await invite(admin, address);
+    if (result.error) assert.fail((await result.response?.json())?.message ?? result.error.message);
+    assert.equal(result.response?.status, 200);
+    assert.equal(result.data.message, "Uitnodiging verstuurd.");
+    assert.equal(sql(`select count(*) from public.profiles p join auth.users u on u.id=p.id
+      where u.email='${address}' and p.role='member' and p.is_active and p.display_name='Garage test';`), "1");
+  }
+});
+
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));
   assert.ok((await a.rpc("agenda_action",{p_action:"unread",p_data:{}})).error);

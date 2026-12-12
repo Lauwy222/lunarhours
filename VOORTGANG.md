@@ -4,6 +4,10 @@ Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+17.26 uur. Lokale npm run check slaagt met 45 tests, lint, types en build. De Edge Function onderscheidt dubbele accounts, verzendlimieten en mailproblemen en de beheerpagina toont de gerichte melding. Extra CI-proef via lokale SMTP voor twee opeenvolgende uitnodigingen en MFA. Volgende stap is die proef controleren, manage-users op Supabase bijwerken en PR #34 na groene controles publiceren. Mailbezorging in productie blijft afhankelijk van het Google-app-wachtwoord.
+
+12 december, 17.24 uur. PR #34 op 085f27f is groen. Garage-migratie 20261212162247 staat op productie. Zes producten en vijftien mutaties, identieke hash voor naam, aantal, eenheid en id. Twee fibres, drie sterrenhemelmodules en een kabel ingedeeld. Nieuwe screenshots van /admin/users tonen HTTP 409. Supabase Auth gaf tweemaal om 17.19 uur een 500 door Google SMTP 534 (app-wachtwoord vereist). Geen account voor het getoonde adres. Gebruiker geïnformeerd om het geheim rechtstreeks in Supabase in te stellen. Volgende stap is foutafhandeling in manage-users en Admin.tsx verfijnen, lokaal testen, hernoemde migratie publiceren en CI controleren.
+
 Bijstelling met screenshot van /stock. De gebruiker wil hier garagevoorraad. Zes bestaande artikelen vallen onder other en moeten met behoud van voorraad en historie naar fibres, sterrenhemels en bekabeling. Vervang de voedingsscanner door een eigen voorraadszoeker met barcode, pas ook de beheerpagina aan en maak de nieuwe categorieën reserveerbaar.
 
 PR #34 vanaf d63ac99. Migratie 20261212161223_customer_workshop staat op Supabase. Vier tabellen met RLS, geen directe klanttoegang en geen anonieme CRM-toegang bevestigd. De eerdere GitHub-run op db2d2d9 slaagde met twaalf integratietests, inclusief klant/auto, voorraad, tegenboeking, eigen e-mail en wachtwoord. Lokaal slagen 41 tests en een afzonderlijke DOM-proef met een nieuwe klant en auto tijdens het plannen, 80 cm materiaal en de bestaande shiftinschrijving. De migratie is hernoemd naar de versie op productie. Hervat bij de laatste CI en de controle op hrs.lunarcustoms.com.
