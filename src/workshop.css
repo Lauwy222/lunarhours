@@ -224,3 +224,12 @@
     padding: 12px;
   }
 }
+.stock-categories .article-search {
+  flex: 1 1 230px;
+  min-width: 0;
+  max-width: 440px;
+}
+.stock-categories select {
+  width: auto;
+  max-width: 100%;
+}

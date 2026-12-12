@@ -445,7 +445,7 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   assert.equal(full.vehicles.length,2);
   assert.equal(full.events.length,2);
   assert.ok((await crm("archive_customer",{customer_id,revision:full.customer.revision})).error);
-  const material=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Folie",p_unit:"cm",p_active:true,p_barcode:null,p_category:"material",p_source:null}));
+  const material=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Test fibres",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
   const move=(kind,delta)=>admin.rpc("move_stock",{p_id:randomUUID(),p_product:material.id,p_kind:kind,p_delta:delta});
   ok(await move("add",100));
   const base={event_id:event.id,revision:1,product_id:material.id,quantity:80,expected:0};
@@ -456,6 +456,7 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   const hold=pair[results.findIndex(r=>!r.error)];
   assert.ok((await move("consume",-21)).error);
   assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,20);
+  assert.ok(ok(await stock("detail",hold)).items.every(i=>i.name!=="Test snack"));
   const use={...hold,quantity:65,expected:80,request_id:randomUUID()};
   assert.ok((await rpc(b,"workshop")("consume",use)).error);
   ok(await rpc(a,"workshop")("consume",use));

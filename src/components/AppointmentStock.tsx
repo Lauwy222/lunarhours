@@ -217,8 +217,7 @@ export function AppointmentStock({
                 </form>
               ) : (
                 <p>
-                  Voeg via Voorraadbeheer een product toe in de categorie
-                  Materiaal of Onderdeel.
+                  Voeg via Voorraadbeheer een garageartikel toe, bijvoorbeeld fibres of folie.
                 </p>
               ))}
             {data.usage.length > 0 && (

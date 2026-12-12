@@ -39,7 +39,7 @@ export function BarcodeScanner({ onScan, onClose }: { onScan: (code: string) => 
     return () => { disposed = true; stop(); document.removeEventListener("visibilitychange", hide); };
   }, [onScan, onClose]);
   return <section className="panel scanner" aria-label="Barcode scannen">
-    <div className="panel-heading"><h2>Scan eten of drinken</h2><button type="button" onClick={onClose}>Camera sluiten</button></div>
+    <div className="panel-heading"><h2>Scan een garageartikel</h2><button type="button" onClick={onClose}>Camera sluiten</button></div>
     <video ref={video} muted playsInline autoPlay aria-label="Live camerabeeld" />
     <p>Houd de hele streepjescode scherp in beeld, met voldoende licht.</p>
     <p className="fine">Het camerabeeld blijft op je toestel. Alleen de gelezen barcode wordt opgezocht.</p>

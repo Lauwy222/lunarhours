@@ -64,7 +64,7 @@ export function Shell() {
           </NavLink>
           <AgendaLink />
           <NavLink to="/stock">
-            ▤ <span>Verbruik & voorraad</span>
+            ▤ <span>Garagevoorraad</span>
           </NavLink>
           {admin && (
             <>

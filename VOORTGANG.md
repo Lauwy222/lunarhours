@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+Bijstelling met screenshot van /stock. De gebruiker wil hier garagevoorraad. Zes bestaande artikelen vallen onder other en moeten met behoud van voorraad en historie naar fibres, sterrenhemels en bekabeling. Vervang de voedingsscanner door een eigen voorraadszoeker met barcode, pas ook de beheerpagina aan en maak de nieuwe categorieën reserveerbaar.
+
 PR #34 vanaf d63ac99. Migratie 20261212161223_customer_workshop staat op Supabase. Vier tabellen met RLS, geen directe klanttoegang en geen anonieme CRM-toegang bevestigd. De eerdere GitHub-run op db2d2d9 slaagde met twaalf integratietests, inclusief klant/auto, voorraad, tegenboeking, eigen e-mail en wachtwoord. Lokaal slagen 41 tests en een afzonderlijke DOM-proef met een nieuwe klant en auto tijdens het plannen, 80 cm materiaal en de bestaande shiftinschrijving. De migratie is hernoemd naar de versie op productie. Hervat bij de laatste CI en de controle op hrs.lunarcustoms.com.
 
 De gebruiker koos reserveren vooraf, werkelijk verbruik achteraf en vroeg ook eigen wachtwoord en e-mailadres via instellingen. Werkplaatsmaterialen en onderdelen krijgen aparte categorieën. Start de SQL- en integratietests voor klant, auto, afspraken en gelijktijdige reserveringen. PR #28 is een oudere conceptversie en blijft apart.
