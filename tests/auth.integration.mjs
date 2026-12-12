@@ -417,12 +417,22 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   const crm=rpc(admin,"crm"), act=rpc(admin,"agenda_action"), stock=rpc(admin,"workshop");
   for(const client of [a,adminAal1,createClient(url,key,options)]) assert.ok((await rpc(client,"crm")("list")).error);
   const customer={name:"Test BV",company:"Test",email:"test@example.test",phone:"123",address:"Test",notes:"Private"};
-  const customer_id=ok(await crm("save_customer",customer));
-  const other=ok(await crm("save_customer",{...customer,name:"Other"}));
-  const car={customer_id,make:"Mazda",model:"3",variant:"GT",year:2019,plate:"XX-11-XX",vin:"TEST",color:"red",notes:"Blue lighting"};
-  const vehicle_id=ok(await crm("save_vehicle",car));
+  const vehicle={make:"Mazda",model:"3",variant:"GT",year:2019,plate:"XX-11-XX",vin:"TEST",color:"red",notes:"Blue lighting",
+    roof:"panorama_sliding",interior_color:"Cognac",vehicle_options:["shade","ambient"],first_registration:"2020-01-03",body_type:"sedan",rdw_variant:"AB",rdw_version:"123"};
+  assert.equal((await crm("save_customer",customer)).error.message,"vehicle_required");
+  const customer_id=ok(await crm("save_customer",{...customer,vehicle}));
+  const first=ok(await crm("detail",{customer_id})).vehicles[0];
+  const vehicle_id=first.id;
+  assert.equal((await crm("archive_vehicle",{customer_id,vehicle_id,revision:first.revision})).error.message,"last_vehicle");
+  assert.ok((await crm("save_customer",{...customer,name:"Duplicate",vehicle})).error);
+  assert.ok((await crm("save_customer",{...customer,vehicle:{...vehicle,plate:"",vin:"",roof:"unknown-type"}})).error);
+  assert.equal(ok(await crm("list")).length,1);
+  const other=ok(await crm("save_customer",{...customer,name:"Other",vehicle:{...vehicle,plate:"",vin:""}}));
+  const car={...vehicle,customer_id};
   assert.ok((await crm("save_vehicle",{...car,plate:"xx11xx",vin:""})).error);
-  ok(await crm("save_vehicle",{...car,plate:"",vin:""}));
+  const extra=ok(await crm("save_vehicle",{...car,model:"6",plate:"",vin:"",vehicle_options:[],interior_color:"Zwart"}));
+  const another=ok(await crm("detail",{customer_id})).vehicles.find(v=>v.id===extra);
+  ok(await crm("save_vehicle",{...another,customer_id,vehicle_id:extra,roof:"solid",interior_color:"Beige"}));
   const event={id:randomUUID(),title:"Tint",customer_id,vehicle_id,category:"customer",customer_brief:"Rear windows",
     location:"Test",notes:"",guests:[aid],starts:"2098-01-21T09:00:00Z",ends:"2098-01-21T14:00:00Z"};
   assert.ok((await act("create",{...event,customer_id:other})).error);
@@ -438,11 +448,18 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   assert.ok((await rpc(a,"crm")("detail",{...link,customer_id:other})).error);
   const view=ok(await rpc(a,"crm")("detail",link));
   assert.equal(view.vehicles.length,1);
+  assert.equal(view.vehicles[0].roof,"panorama_sliding");
+  assert.equal(view.vehicles[0].interior_color,"Cognac");
+  assert.deepEqual(view.vehicles[0].vehicle_options.sort(),["ambient","shade"]);
+  assert.equal(view.vehicles[0].rdw_version,"123");
+  assert.equal(view.vehicles[0].variant,"GT");
+  assert.equal(view.vehicles[0].first_registration,"2020-01-03");
   assert.equal(view.vehicles[0].vin,undefined);
   assert.equal(view.customer.notes,undefined);
   assert.equal(view.events.length,1);
   const full=ok(await crm("detail",link));
   assert.equal(full.vehicles.length,2);
+  assert.equal(full.vehicles.find(v=>v.id===extra).interior_color,"Beige");
   assert.equal(full.events.length,2);
   assert.ok((await crm("archive_customer",{customer_id,revision:full.customer.revision})).error);
   const material=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Test fibres",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
