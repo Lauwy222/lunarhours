@@ -4,7 +4,7 @@ Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-PR #34 vanaf d63ac99. De eerste GitHub-controles voor de nieuwe SQL en de integratietests (7617c50) zijn groen. Dossiers, auto’s en afspraakselectie zijn in ontwikkeling. Volgende stap is reserveren, verbruik, instellingen en volledige regressietest. De nieuwe migratie is nog niet op productie toegepast.
+PR #34 vanaf d63ac99. Migratie 20261212161223_customer_workshop staat op Supabase. Vier tabellen met RLS, geen directe klanttoegang en geen anonieme CRM-toegang bevestigd. De eerdere GitHub-run op db2d2d9 slaagde met twaalf integratietests, inclusief klant/auto, voorraad, tegenboeking, eigen e-mail en wachtwoord. Lokaal slagen 41 tests en een afzonderlijke DOM-proef met een nieuwe klant en auto tijdens het plannen, 80 cm materiaal en de bestaande shiftinschrijving. De migratie is hernoemd naar de versie op productie. Hervat bij de laatste CI en de controle op hrs.lunarcustoms.com.
 
 De gebruiker koos reserveren vooraf, werkelijk verbruik achteraf en vroeg ook eigen wachtwoord en e-mailadres via instellingen. Werkplaatsmaterialen en onderdelen krijgen aparte categorieën. Start de SQL- en integratietests voor klant, auto, afspraken en gelijktijdige reserveringen. PR #28 is een oudere conceptversie en blijft apart.
 

@@ -27,6 +27,7 @@ describe("Klantdossier", () => {
     for (const term of [
       "xx11xx",
       "mazda",
+      "Mazda 3",
       "2019",
       "0612345678",
       "voorbeeld",

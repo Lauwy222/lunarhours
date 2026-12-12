@@ -71,7 +71,8 @@ export function AppointmentStock({
       quantity,
       expected: item.held,
     };
-    const key = mode + JSON.stringify(args);
+    // A lost response can leave the reservation released. Reuse the movement ID on retry.
+    const key = JSON.stringify([mode, shift.id, item.id, quantity]);
     if (request.current?.key !== key)
       request.current = { key, id: crypto.randomUUID() };
     setBusy(true);

@@ -77,7 +77,7 @@ export function matches(c: Listing, query: string) {
     c.company,
     c.phone,
     c.email,
-    ...c.vehicles.map(carName),
+    ...c.vehicles.flatMap((v) => [carName(v), v.make + " " + v.model, v.plate]),
   ];
   return !query.trim() || values.some((v) => key(v).includes(key(query)));
 }
