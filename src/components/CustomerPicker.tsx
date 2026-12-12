@@ -20,6 +20,8 @@ export function CustomerPicker({
   const [editor, setEditor] = useState<"customer" | "vehicle" | null>(null);
   const [search, setSearch] = useState("");
   const selected = data?.find((c) => c.id === id && !c.archived);
+  const vehicles = selected?.vehicles.filter((v) => !v.archived) ?? [];
+  const chosenVehicle = vid || (vehicles.length === 1 ? vehicles[0].id : "");
   function choose(value: string) {
     setId(value);
     setVid("");
@@ -95,17 +97,18 @@ export function CustomerPicker({
             Auto
             <select
               name="vehicle_id"
-              value={vid}
+              required
+              value={chosenVehicle}
               onChange={(e) => setVid(e.target.value)}
             >
-              <option value="">Geen auto geselecteerd</option>
-              {selected.vehicles
-                .filter((v) => !v.archived)
-                .map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {carName(v)}
-                  </option>
-                ))}
+              <option value="">
+                {vehicles.length ? "Kies een auto" : "Voeg een auto toe"}
+              </option>
+              {vehicles.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {carName(v)}
+                </option>
+              ))}
             </select>
           </label>
         </>

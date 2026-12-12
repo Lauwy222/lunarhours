@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { VehicleFields } from "./VehicleFields";
 import { Notice } from "./ui";
 import {
   duplicateContact,
@@ -22,6 +23,8 @@ export function CustomerEditor(props: Props) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const car = props.kind === "vehicle";
+  const first = !car && !props.record;
+  const [loading, setLoading] = useState(false);
   useEffect(() => {
     const el = modal.current!;
     el.showModal();
@@ -30,17 +33,43 @@ export function CustomerEditor(props: Props) {
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     e.stopPropagation();
-    if (busy) return;
+    if (busy || loading) return;
+    const form = new FormData(e.currentTarget);
+    const get = (key: string) => String(form.get(key) ?? "").trim();
     const fields = Object.fromEntries(
-      Array.from(new FormData(e.currentTarget), ([key, value]) => [
+      ["name", "company", "phone", "email", "address", "notes"].map((key) => [
         key,
-        String(value).trim(),
+        get(key),
       ]),
     );
+    const vehicle = {
+      ...Object.fromEntries(
+        [
+          "make",
+          "model",
+          "plate",
+          "year",
+          "variant",
+          "color",
+          "vin",
+          "roof",
+          "interior_color",
+          "body_type",
+          "rdw_variant",
+          "rdw_version",
+          "first_registration",
+        ].map((key) => [key, get(key)]),
+      ),
+      notes: get("vehicle_notes"),
+      vehicle_options: form.getAll("vehicle_options").map(String),
+    };
     setBusy(true);
     setError("");
     try {
-      if (car ? !fields.make || !fields.model : !fields.name)
+      if (
+        (!car && !fields.name) ||
+        ((first || car) && (!get("make") || !get("model")))
+      )
         throw new Error("Vul de verplichte velden in.");
       if (!car) {
         const duplicate = (await customers()).find(
@@ -57,7 +86,9 @@ export function CustomerEditor(props: Props) {
           return;
       }
       const id = await saveRecord(car ? "save_vehicle" : "save_customer", {
-        ...fields,
+        ...(car
+          ? vehicle
+          : { ...fields, vehicle: first ? vehicle : undefined }),
         revision: props.record?.revision,
         customer_id: car ? props.customerId : props.record?.id,
         vehicle_id: car ? props.record?.id : undefined,
@@ -90,130 +121,86 @@ export function CustomerEditor(props: Props) {
               : "Nieuwe klant"}
         </h2>
         <fieldset disabled={busy}>
-          {car ? (
-            <div className="crm-fields">
+          {!car && (
+            <>
+              <div className="crm-fields">
+                <label>
+                  Klantnaam
+                  <input
+                    required
+                    name="name"
+                    maxLength={120}
+                    defaultValue={props.record?.name ?? props.initialName}
+                  />
+                </label>
+                <label>
+                  Bedrijf
+                  <input
+                    name="company"
+                    maxLength={120}
+                    defaultValue={props.record?.company}
+                  />
+                </label>
+                <label>
+                  Telefoon
+                  <input
+                    type="tel"
+                    name="phone"
+                    maxLength={40}
+                    defaultValue={props.record?.phone}
+                  />
+                </label>
+                <label>
+                  E-mailadres
+                  <input
+                    type="email"
+                    name="email"
+                    maxLength={254}
+                    defaultValue={props.record?.email}
+                  />
+                </label>
+                <label className="wide">
+                  Adres · alleen beheerders
+                  <input
+                    name="address"
+                    maxLength={240}
+                    defaultValue={props.record?.address}
+                  />
+                </label>
+              </div>
+
               <label>
-                Merk
-                <input
-                  name="make"
-                  maxLength={60}
-                  required
-                  defaultValue={props.record?.make}
+                Klantnotities · alleen beheerders
+                <textarea
+                  name="notes"
+                  rows={2}
+                  maxLength={3000}
+                  defaultValue={props.record?.notes}
                 />
               </label>
-              <label>
-                Model
-                <input
-                  name="model"
-                  maxLength={80}
-                  required
-                  defaultValue={props.record?.model}
-                />
-              </label>
-              <label>
-                Kenteken
-                <input
-                  name="plate"
-                  maxLength={24}
-                  defaultValue={props.record?.plate}
-                />
-              </label>
-              <label>
-                Bouwjaar
-                <input
-                  type="number"
-                  name="year"
-                  min={1885}
-                  max={2100}
-                  defaultValue={props.record?.year ?? ""}
-                />
-              </label>
-              <label>
-                Uitvoering
-                <input
-                  name="variant"
-                  maxLength={120}
-                  defaultValue={props.record?.variant}
-                />
-              </label>
-              <label>
-                Kleur
-                <input
-                  name="color"
-                  maxLength={60}
-                  defaultValue={props.record?.color}
-                />
-              </label>
-              <label className="wide">
-                Chassisnummer (VIN) · alleen beheerders
-                <input
-                  name="vin"
-                  maxLength={32}
-                  defaultValue={props.record?.vin}
-                />
-              </label>
-            </div>
-          ) : (
-            <div className="crm-fields">
-              <label>
-                Klantnaam
-                <input
-                  required
-                  name="name"
-                  maxLength={120}
-                  defaultValue={props.record?.name ?? props.initialName}
-                />
-              </label>
-              <label>
-                Bedrijf
-                <input
-                  name="company"
-                  maxLength={120}
-                  defaultValue={props.record?.company}
-                />
-              </label>
-              <label>
-                Telefoon
-                <input
-                  type="tel"
-                  name="phone"
-                  maxLength={40}
-                  defaultValue={props.record?.phone}
-                />
-              </label>
-              <label>
-                E-mailadres
-                <input
-                  type="email"
-                  name="email"
-                  maxLength={254}
-                  defaultValue={props.record?.email}
-                />
-              </label>
-              <label className="wide">
-                Adres · alleen beheerders
-                <input
-                  name="address"
-                  maxLength={240}
-                  defaultValue={props.record?.address}
-                />
-              </label>
+            </>
+          )}
+          {first && (
+            <div className="vehicle-intro">
+              <h3>Eerste auto</h3>
+              <p className="fine">
+                Vul minimaal merk en model in. Extra auto's voeg je toe in het
+                klantdossier.
+              </p>
             </div>
           )}
-          <label>
-            {car
-              ? "Bijzonderheden auto · zichtbaar voor genodigden"
-              : "Klantnotities · alleen beheerders"}
-            <textarea
-              name="notes"
-              rows={3}
-              maxLength={car ? 2000 : 3000}
-              defaultValue={props.record?.notes}
+          {(car || first) && (
+            <VehicleFields
+              record={car ? props.record : undefined}
+              loading={loading}
+              setLoading={setLoading}
             />
-          </label>
+          )}
           <Notice error>{error}</Notice>
           <div className="crm-actions">
-            <button className="primary">{busy ? "Opslaan…" : "Opslaan"}</button>
+            <button className="primary" disabled={loading}>
+              {busy ? "Opslaan…" : first ? "Klant en auto opslaan" : "Opslaan"}
+            </button>
             <button type="button" onClick={props.close}>
               Annuleren
             </button>

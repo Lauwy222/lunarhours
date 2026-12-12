@@ -18,6 +18,7 @@ import {
   type Vehicle,
 } from "../data/workshop";
 import { dateLabel, span } from "../lib/agenda";
+import { roofs, vehicleOptions } from "../lib/vehicle";
 
 export function Customers() {
   const { id } = useParams();
@@ -221,7 +222,49 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
               </h3>
               {v.plate && <b className="plate">{v.plate}</b>}
             </div>
-            <p>{[v.year, v.variant, v.color].filter(Boolean).join(" · ")}</p>
+            <p>
+              {[v.year, v.variant, v.body_type].filter(Boolean).join(" · ")}
+            </p>
+            <dl className="vehicle-spec">
+              <div>
+                <dt>Exterieur</dt>
+                <dd>{v.color || "Onbekend"}</dd>
+              </div>
+              <div>
+                <dt>Interieur</dt>
+                <dd>{v.interior_color || "Onbekend"}</dd>
+              </div>
+              <div>
+                <dt>Dak</dt>
+                <dd>{roofs[v.roof]}</dd>
+              </div>
+              {v.first_registration && (
+                <div>
+                  <dt>Eerste toelating</dt>
+                  <dd>{v.first_registration.split("-").reverse().join("-")}</dd>
+                </div>
+              )}
+              {!!v.vehicle_options?.length && (
+                <div>
+                  <dt>Opties</dt>
+                  <dd>
+                    {v.vehicle_options.map((o) => vehicleOptions[o]).join(", ")}
+                  </dd>
+                </div>
+              )}
+              {v.rdw_variant && (
+                <div>
+                  <dt>RDW-variant</dt>
+                  <dd>{v.rdw_variant}</dd>
+                </div>
+              )}
+              {v.rdw_version && (
+                <div>
+                  <dt>RDW-uitvoering</dt>
+                  <dd>{v.rdw_version}</dd>
+                </div>
+              )}
+            </dl>
             {v.vin && <small>VIN {v.vin}</small>}
             {v.notes && <p className="crm-note">{v.notes}</p>}
             {admin && !c.archived && (
