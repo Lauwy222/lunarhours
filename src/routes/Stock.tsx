@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { BarcodeScanner } from "../components/BarcodeScanner";
-import { foodCategories, normalizeBarcode, type FoodSuggestion } from "../../supabase/functions/_shared/food";
+import { foodCategories as food, normalizeBarcode, type FoodSuggestion } from "../../supabase/functions/_shared/food";
+import { Link } from "react-router-dom";
+import { stockLinks, appointmentUrl } from "../data/workshop";
+const foodCategories = {material:"Materiaal",part:"Onderdeel",...food};
 import {
   allPages,
   friendlyError,
@@ -44,7 +47,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
   useEffect(() => () => { lookupRequest.current++; }, []);
   const state = useLoad(async () => {
     const { start, end } = monthBounds(month);
-    const [products, movements, people] = await Promise.all([
+    const [products, movements, people, links] = await Promise.all([
       allPages<Product>((from, to) =>
         supabase
           .from("stock_products")
@@ -64,6 +67,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
           .range(from, to),
       ),
       admin ? profiles() : Promise.resolve([]),
+      stockLinks(start,end),
     ]);
     const report = admin
       ? await allPages((from, to) =>
@@ -74,7 +78,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
             .range(from, to),
         )
       : [];
-    return { products, movements, people, report };
+    return { products, movements, people, report, links };
   }, [month, admin]);
   const closeScanner = useCallback(() => setScanning(false), []);
   const findBarcode = useCallback(async (input: string) => {
@@ -122,8 +126,8 @@ export function Stock({ admin = false }: { admin?: boolean }) {
         title={admin ? "Voorraadbeheer" : "Verbruik & voorraad"}
         description={
           admin
-            ? "Eten en drinken, voorraad en verbruik per teamlid."
-            : "Eten of drinken gepakt? Scan de barcode of kies het product."
+            ? "Beheer werkplaatsmaterialen, onderdelen, eten en drinken."
+            : "Boek materialen voor een klant via de afspraak. Kies hieronder los verbruik."
         }
       >
         {admin && (
@@ -169,7 +173,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
         state.data && (
           <>
             <div className="section-bar stock-categories">
-              <h2>Eten & drinken in de werkplaats</h2>
+              <h2>Voorraad in de werkplaats</h2>
               <select aria-label="Voorraadcategorie" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">Alle categorieën</option>{Object.entries(foodCategories).map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select>
             </div>
             {!state.data.products.length ? (
@@ -199,10 +203,16 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                       <span>{p.unit}</span>
                     </div>
                     <div className="product-actions">
+                      {(p.category==="material" || p.category==="part") && <div className="stock-reservations">
+                        <strong>{p.stock_quantity-(state.data!.links.totals[p.id]||0)} vrij · {state.data!.links.totals[p.id]||0} gereserveerd</strong>
+                        {state.data!.links.holds.filter(h=>h.product_id===p.id).map(h=><Link key={h.id} to={appointmentUrl(h)}>
+                          {local(h.starts).toFormat("dd-MM")} · {h.title} ({h.quantity} {p.unit})</Link>)}
+                        <Link to="/agenda">Via afspraak boeken →</Link>
+                      </div>}
                       {p.is_active && (
                         <>
                           <button
-                            disabled={p.stock_quantity === 0}
+                            disabled={p.stock_quantity <= (state.data!.links.totals[p.id]||0)}
                             onClick={() =>
                               setAction({ product: p, kind: "consume" })
                             }
@@ -297,7 +307,7 @@ export function Stock({ admin = false }: { admin?: boolean }) {
                             {m.delta > 0 ? "+" : ""}
                             {m.delta}
                           </td>
-                          <td>{m.notes ?? "—"}</td>
+                          <td>{state.data!.links.links[m.id] ? <Link to={appointmentUrl(state.data!.links.links[m.id])}>{state.data!.links.links[m.id].title} →</Link> : m.notes ?? "-"}</td>
                           {admin && (
                             <td>
                               {["consume", "add"].includes(m.kind) && (
@@ -522,7 +532,7 @@ function ProductForm({
       p_active: active,
       p_barcode: barcode.trim() || null!,
       p_category: category,
-      p_source: source ?? null!,
+      p_source: (category === "material" || category === "part") ? null! : source ?? null!,
     });
     if (error) {
       setError(friendlyError(error));

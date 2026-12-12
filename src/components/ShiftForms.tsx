@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Notice } from "./ui";
 import { categories, type Profile, type Category } from "../data/models";
 import { agendaAction } from "../data/agenda";
+import { CustomerPicker } from "./CustomerPicker";
 import { local, localOptions } from "../lib/time";
 import {
   toUtc,
@@ -83,12 +84,16 @@ const readTime = (form: FormData, key: string) =>
   toUtc(field(form, key), field(form, key + "Offset"));
 export function EditShift({
   shift,
+  initialCustomer,
+  initialVehicle,
   day,
   people,
   close,
   saved,
 }: {
   shift?: Shift;
+  initialCustomer?: string | null;
+  initialVehicle?: string | null;
   day: string;
   people: Profile[];
   close: () => void;
@@ -114,7 +119,9 @@ export function EditShift({
       if (!guests.length) throw new Error("Nodig minimaal één teamlid uit.");
       if (
         !field(f, "title") ||
-        (category === "customer" && !field(f, "customer"))
+        (category === "customer" &&
+          !field(f, "customer_id") &&
+          !field(f, "customer"))
       )
         throw new Error("Vul de klant en werkzaamheden in.");
       if (
@@ -133,6 +140,9 @@ export function EditShift({
         category,
         title: field(f, "title"),
         customer: field(f, "customer"),
+        customer_id: field(f, "customer_id") || null,
+        vehicle_id: field(f, "vehicle_id") || null,
+        customer_brief: field(f, "customer_brief"),
         notes: field(f, "notes"),
         location: field(f, "location"),
         guests,
@@ -164,19 +174,14 @@ export function EditShift({
               ))}
             </select>
           </label>
-          {category === "customer" && (
-            <label>
-              Klant
-              <input
-                name="customer"
-                required
-                maxLength={120}
-                placeholder="Naam of bedrijf"
-                defaultValue={shift?.customer}
-              />
-            </label>
-          )}
         </div>
+        {category === "customer" && (
+          <CustomerPicker
+            shift={shift}
+            initialCustomer={initialCustomer}
+            initialVehicle={initialVehicle}
+          />
+        )}
         <label>
           Werkzaamheden
           <input
@@ -216,6 +221,10 @@ export function EditShift({
             rows={2}
           />
         </label>
+        <p className="muted">
+          Na het opslaan kun je bij de afspraak materialen reserveren en
+          verbruik boeken.
+        </p>
         <div className="agenda-line">
           <strong>Team uitnodigen</strong>
           <button

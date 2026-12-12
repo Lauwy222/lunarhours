@@ -20,6 +20,9 @@ export async function agendaAction(
   });
   if (error) {
     const messages: Record<string, string> = {
+      linked_stock: "Deze afspraak heeft voorraadkoppelingen. Behoud de klant en auto of maak een nieuwe afspraak.",
+      invalid_vehicle: "Selecteer een actieve auto van deze klant.",
+      invalid_customer: "Deze klant is niet meer actief. Kies een andere klant.",
       stale_event:
         "De afspraak is gewijzigd of geannuleerd. Vernieuw de agenda en controleer de tijden.",
       event_ended: "Deze shift is al afgelopen.",

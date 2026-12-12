@@ -86,7 +86,7 @@ async function user(name, role = "member") {
   );
   const client = createClient(url, key, options);
   const signed = ok(await client.auth.signInWithPassword({ email, password }));
-  return { client, id, token: signed.session.access_token };
+  return { client, id, token: signed.session.access_token, password };
 }
 before(async () => {
   assert.equal(
@@ -468,6 +468,22 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   ok(await act("cancel",{id:hold.event_id,revision:1}));
   assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,100);
   assert.ok((await stock("reserve",hold)).error);
+});
+test("own account settings rotate password and request confirmed email change", async () => {
+  const {client,id,password:current_password}=await user("settings");
+  const original=ok(await client.auth.getUser()).user.email;
+  const password="Temporary-"+randomUUID()+"!";
+  ok(await client.auth.updateUser({password,current_password}));
+  const fresh=createClient(url,key,options);
+  assert.equal(ok(await fresh.auth.signInWithPassword({email:original,password})).user.id,id);
+  const next="settings-"+randomUUID()+"@lunarhrs.test";
+  const pending=ok(await fresh.auth.updateUser({email:next})).user;
+  assert.equal(pending.id,id);
+  // Local Auth can auto-confirm email changes. Hosted Auth may require confirmation.
+  if(pending.email!==next){
+    assert.equal(pending.email,original);
+    assert.equal(pending.new_email,next);
+  }
 });
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));

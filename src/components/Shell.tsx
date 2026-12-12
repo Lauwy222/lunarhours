@@ -69,6 +69,7 @@ export function Shell() {
           {admin && (
             <>
               <p className="nav-label">BEHEER</p>
+              <NavLink to="/customers">◎ <span>Klanten</span></NavLink>
               <NavLink end to="/admin">
                 ◉ <span>Teamoverzicht</span>
               </NavLink>

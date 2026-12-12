@@ -31,6 +31,7 @@ export { allPages } from "./pagination";
 
 export function friendlyError(error: unknown): string {
   const e = error as { code?: string; message?: string };
+  if (e?.message?.includes("reserved_stock")) return "Een deel van de voorraad is gereserveerd. Controleer de vrije voorraad en de afspraken.";
   if (e?.message?.includes("own_role_locked")) return "Je kunt je eigen rol niet wijzigen.";
   if (e?.message?.includes("last_admin")) return "Er moet minstens één actieve administrator blijven.";
   if (e?.message?.includes("role_changed")) return "De rol is ondertussen gewijzigd. Controleer het vernieuwde overzicht.";

@@ -311,6 +311,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      crm: { Args: { p_action: string; p_data: Json }; Returns: Json };
+      workshop: { Args: { p_action: string; p_data: Json }; Returns: Json };
       agenda_read: { Args: { p_from: string; p_until: string }; Returns: Json };
       agenda_action: { Args: { p_action: string; p_data: Json }; Returns: Json };
       change_member_role: { Args: { p_user: string; p_role: string; p_expected_role: string }; Returns: Database["public"]["Tables"]["profiles"]["Row"] };

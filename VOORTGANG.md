@@ -4,7 +4,15 @@ Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
-PR #33. De SQL-suite en tien integratietests zijn geslaagd, inclusief aanmelding met eigen tijden en beveiliging tegen andermans account, verschoven of geannuleerde afspraken. Migratie 20261212155334_team_agenda staat op Supabase. RLS voor alle vijf tabellen, geen rechtstreekse inserts en geen anonieme schrijfacties bevestigd. Lokaal slagen 38 tests, typecheck, lint en bundeling. Afzonderlijke DOM-proef met gesimuleerde data bevestigt navigatie per week/maand, klant inplannen, aanmelden van 11.00 tot 14.30 uur en afmelden. Controleer CI voor de volledige PR en de live build. Handmatige telefoonproef blijft open.
+PR #34 vanaf d63ac99. De eerste GitHub-controles voor de nieuwe SQL en de integratietests (7617c50) zijn groen. Dossiers, auto’s en afspraakselectie zijn in ontwikkeling. Volgende stap is reserveren, verbruik, instellingen en volledige regressietest. De nieuwe migratie is nog niet op productie toegepast.
+
+De gebruiker koos reserveren vooraf, werkelijk verbruik achteraf en vroeg ook eigen wachtwoord en e-mailadres via instellingen. Werkplaatsmaterialen en onderdelen krijgen aparte categorieën. Start de SQL- en integratietests voor klant, auto, afspraken en gelijktijdige reserveringen. PR #28 is een oudere conceptversie en blijft apart.
+
+12 december. Nieuwe opdracht op main d63ac99. Klantenbeheer met voertuigdossiers, aanklikbare klanten en afspraken met klantafspraken en voorraadkoppeling. Bestaande vrije klantnamen blijven behouden. Beheer met MFA, genodigden zien de relevante klant en auto van hun afspraak. Bouw migratie en integratietests vóór publicatie.
+
+PR #33 is live als d63ac99. GitHub-run 48994483407 op main en de Cloudflare-productiebuild zijn geslaagd. HTTP 200 voor /agenda en de live module Agenda-CsLr4Bq4 bevat inplannen, uitnodigen, beschikbaarheid, aanmelden en afmelden. De 65 bestanden kwamen voor deze lokale logupdate overeen met origin/main in .tmp/remote-20261211.git. Handmatige telefoonproef met een eigen teamaccount blijft open.
+
+De SQL-suite en tien integratietests zijn geslaagd, inclusief aanmelding met eigen tijden en beveiliging tegen andermans account, verschoven of geannuleerde afspraken. Migratie 20261212155334_team_agenda staat op Supabase. RLS voor alle vijf tabellen, geen rechtstreekse inserts en geen anonieme schrijfacties bevestigd. Lokaal slagen 38 tests, typecheck, lint en bundeling. Afzonderlijke DOM-proef met gesimuleerde data bevestigt navigatie per week/maand, klant inplannen, aanmelden van 11.00 tot 14.30 uur en afmelden.
 
 Bijstelling 12 december. Prioriteit is aanmelden voor shifts. Volgens de gebruiker werkt Supabase Auth-mail, maar andere mails mogen voorlopig wachten als de koppeling ontbreekt. Er is geen aparte SMTP-configuratie voor agendamails beschikbaar. Geen maildienst of verzending activeren. Houd meldingen in de app en bouw tijden per shift.
 

@@ -16,6 +16,10 @@ export type Shift = {
   revision: number;
   title: string;
   customer: string;
+  customer_id?: string | null;
+  vehicle_id?: string | null;
+  vehicle?: string | null;
+  customer_brief?: string;
   location: string;
   notes: string;
   category: Category;
