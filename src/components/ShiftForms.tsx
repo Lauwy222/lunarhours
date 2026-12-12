@@ -1,0 +1,379 @@
+import { useState, type FormEvent } from "react";
+import { Notice } from "./ui";
+import { categories, type Profile, type Category } from "../data/models";
+import { agendaAction } from "../data/agenda";
+import { local, localOptions } from "../lib/time";
+import {
+  toUtc,
+  localInput,
+  slot,
+  type Shift,
+  type Guest,
+  labels,
+  span,
+} from "../lib/agenda";
+
+function TimeField({
+  label,
+  name,
+  initial,
+  shift,
+}: {
+  label: string;
+  name: string;
+  initial: string;
+  shift?: Shift;
+}) {
+  const [value, setValue] = useState(
+    initial.includes("Z") || initial.length > 16
+      ? localInput(initial)
+      : initial,
+  );
+  const [date, time] = value.split("T");
+  const options = localOptions(date, time);
+  const single =
+    shift &&
+    local(shift.starts).offset === local(shift.ends).offset &&
+    localInput(shift.starts).slice(0, 10) ===
+      localInput(shift.ends).slice(0, 10);
+  return (
+    <label>
+      {label}
+      <input
+        type={single ? "time" : "datetime-local"}
+        required
+        value={single ? time : value}
+        min={single ? localInput(shift.starts).slice(11) : undefined}
+        max={single ? localInput(shift.ends).slice(11) : undefined}
+        onChange={(e) =>
+          setValue(
+            single
+              ? localInput(shift.starts).slice(0, 11) + e.target.value
+              : e.target.value,
+          )
+        }
+      />
+      <input type="hidden" name={name} value={value} />
+      {options.length > 1 && (
+        <select
+          key={value}
+          required
+          name={name + "Offset"}
+          aria-label={label + " UTC-offset"}
+          defaultValue={
+            initial.length > 16 && localInput(initial) === value
+              ? local(initial).toFormat("ZZ")
+              : ""
+          }
+        >
+          <option value="">Kies tijdzone</option>
+          {options.map((o) => (
+            <option key={o.offset} value={o.offset}>
+              UTC{o.offset}
+            </option>
+          ))}
+        </select>
+      )}
+    </label>
+  );
+}
+const field = (form: FormData, key: string) =>
+  String(form.get(key) ?? "").trim();
+const readTime = (form: FormData, key: string) =>
+  toUtc(field(form, key), field(form, key + "Offset"));
+export function EditShift({
+  shift,
+  day,
+  people,
+  close,
+  saved,
+}: {
+  shift?: Shift;
+  day: string;
+  people: Profile[];
+  close: () => void;
+  saved: (date: string, id: string) => void;
+}) {
+  const [id] = useState(() => shift?.id ?? crypto.randomUUID());
+  const [guests, setGuests] = useState(
+    () => shift?.guests.map((g) => g.user_id) ?? people.map((p) => p.id),
+  );
+  const [owner, setOwner] = useState(shift?.owner_id ?? "");
+  const [category, setCategory] = useState<Category>(
+    shift?.category ?? "customer",
+  );
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const f = new FormData(e.currentTarget);
+    setError("");
+    try {
+      const times = slot(readTime(f, "starts"), readTime(f, "ends"));
+      if (!guests.length) throw new Error("Nodig minimaal één teamlid uit.");
+      if (
+        !field(f, "title") ||
+        (category === "customer" && !field(f, "customer"))
+      )
+        throw new Error("Vul de klant en werkzaamheden in.");
+      if (
+        shift &&
+        (Date.parse(shift.starts) !== Date.parse(times.starts) ||
+          Date.parse(shift.ends) !== Date.parse(times.ends)) &&
+        !window.confirm(
+          "De tijden veranderen. Alle genodigden moeten opnieuw reageren. Doorgaan?",
+        )
+      )
+        return;
+      setBusy(true);
+      await agendaAction(shift ? "edit" : "create", {
+        id,
+        revision: shift?.revision,
+        category,
+        title: field(f, "title"),
+        customer: field(f, "customer"),
+        notes: field(f, "notes"),
+        location: field(f, "location"),
+        guests,
+        owner_id: guests.includes(owner) ? owner : null,
+        ...times,
+      });
+      saved(local(times.starts).toISODate()!, id);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="panel form-panel shift-editor" onSubmit={save}>
+      <h2>{shift ? "Shift wijzigen" : "Nieuwe afspraak"}</h2>
+      <fieldset disabled={busy}>
+        <div className="form-row">
+          <label>
+            Categorie
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+            >
+              {Object.entries(categories).map(([v, s]) => (
+                <option key={v} value={v}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          {category === "customer" && (
+            <label>
+              Klant
+              <input
+                name="customer"
+                required
+                maxLength={120}
+                placeholder="Naam of bedrijf"
+                defaultValue={shift?.customer}
+              />
+            </label>
+          )}
+        </div>
+        <label>
+          Werkzaamheden
+          <input
+            name="title"
+            required
+            maxLength={120}
+            defaultValue={shift?.title}
+            placeholder="Bijv. Golf 8 · sterrenhemel monteren"
+          />
+        </label>
+        <div className="form-row">
+          <TimeField
+            label="Begin"
+            name="starts"
+            initial={shift?.starts ?? day + "T09:00"}
+          />
+          <TimeField
+            label="Einde"
+            name="ends"
+            initial={shift?.ends ?? day + "T17:00"}
+          />
+        </div>
+        <label>
+          Locatie
+          <input
+            name="location"
+            maxLength={160}
+            defaultValue={shift?.location ?? "Werkplaats"}
+          />
+        </label>
+        <label>
+          Toelichting voor het team
+          <textarea
+            name="notes"
+            maxLength={2000}
+            defaultValue={shift?.notes}
+            rows={2}
+          />
+        </label>
+        <div className="agenda-line">
+          <strong>Team uitnodigen</strong>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() =>
+              setGuests(
+                guests.length === people.length ? [] : people.map((p) => p.id),
+              )
+            }
+          >
+            {guests.length === people.length
+              ? "Selectie wissen"
+              : "Iedereen kiezen"}
+          </button>
+        </div>
+        <div className="shift-people">
+          {people.map((p) => (
+            <label className="check" key={p.id}>
+              <input
+                type="checkbox"
+                checked={guests.includes(p.id)}
+                onChange={(e) =>
+                  setGuests(
+                    e.target.checked
+                      ? [...guests, p.id]
+                      : guests.filter((g) => g !== p.id),
+                  )
+                }
+              />
+              {p.display_name}
+            </label>
+          ))}
+        </div>
+        <label>
+          Verantwoordelijke
+          <select
+            value={guests.includes(owner) ? owner : ""}
+            onChange={(e) => setOwner(e.target.value)}
+          >
+            <option value="">Nog niet toegewezen</option>
+            {people
+              .filter((p) => guests.includes(p.id))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <Notice error>{error}</Notice>
+        <div className="shift-buttons">
+          <button className="primary">
+            {busy
+              ? "Opslaan…"
+              : shift
+                ? "Wijzigingen opslaan"
+                : "Afspraak inplannen"}
+          </button>
+          <button type="button" onClick={close}>
+            Annuleren
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+export function Respond({
+  shift,
+  guest,
+  saved,
+}: {
+  shift: Shift;
+  guest: Guest;
+  saved: () => void;
+}) {
+  const [status, setStatus] = useState(
+    guest.status === "pending" ? "yes" : guest.status,
+  );
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const f = new FormData(e.currentTarget);
+    try {
+      const times =
+        status === "no"
+          ? null
+          : slot(readTime(f, "from"), readTime(f, "to"), shift);
+      setBusy(true);
+      setError("");
+      await agendaAction("respond", {
+        id: shift.id,
+        revision: shift.revision,
+        status,
+        available_from: times?.starts ?? null,
+        available_to: times?.ends ?? null,
+      });
+      saved();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="shift-response">
+      <fieldset disabled={busy}>
+        <legend>Mijn beschikbaarheid</legend>
+        <div className="shift-buttons">
+          {(["yes", "maybe", "no"] as const).map((s) => (
+            <button
+              type="button"
+              key={s}
+              aria-pressed={status === s}
+              onClick={() => setStatus(s)}
+            >
+              {labels[s]}
+            </button>
+          ))}
+        </div>
+        {status !== "no" && (
+          <>
+            <div className="form-row">
+              <TimeField
+                label="Van"
+                name="from"
+                initial={guest.available_from ?? shift.starts}
+                shift={shift}
+              />
+              <TimeField
+                label="Tot"
+                name="to"
+                initial={guest.available_to ?? shift.ends}
+                shift={shift}
+              />
+            </div>
+            <p className="muted">
+              Kun je een deel van de shift? Kies je eigen tijden binnen{" "}
+              {span(shift.starts, shift.ends)}.
+            </p>
+          </>
+        )}
+        <Notice error>{error}</Notice>
+        <button className="primary">
+          {busy
+            ? "Opslaan…"
+            : status === "no"
+              ? "Afmelden"
+              : status === "maybe"
+                ? "Misschien doorgeven"
+                : guest.status === "yes"
+                  ? "Tijden opslaan"
+                  : "Aanmelden voor shift"}
+        </button>
+      </fieldset>
+    </form>
+  );
+}

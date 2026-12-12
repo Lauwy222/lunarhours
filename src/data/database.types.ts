@@ -311,6 +311,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      agenda_read: { Args: { p_from: string; p_until: string }; Returns: Json };
+      agenda_action: { Args: { p_action: string; p_data: Json }; Returns: Json };
       change_member_role: { Args: { p_user: string; p_role: string; p_expected_role: string }; Returns: Database["public"]["Tables"]["profiles"]["Row"] };
       update_my_profile: { Args: { p_name: string; p_avatar: string }; Returns: Database["public"]["Tables"]["profiles"]["Row"] };
       save_stock_product: { Args: { p_id: string; p_name: string; p_unit: string; p_active: boolean; p_barcode: string; p_category: string; p_source: string }; Returns: Database["public"]["Tables"]["stock_products"]["Row"] };
