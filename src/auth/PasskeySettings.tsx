@@ -1,3 +1,4 @@
+import { registerHere } from "./devicePasskey";
 import { useState } from "react";
 import { supabase } from "../data/client";
 import { Notice, useLoad } from "../components/ui";
@@ -24,7 +25,11 @@ export function PasskeySettings() {
   const [feedback, setFeedback] = useState("");
   const [failure, setFailure] = useState("");
 
-  async function change(action: "add" | "rename" | "delete", id = "") {
+  async function change(
+    action: "add" | "rename" | "delete",
+    id = "",
+    other = false,
+  ) {
     if (busy || loading || (action === "rename" && !name.trim())) return;
     setBusy(true);
     setFeedback("");
@@ -32,7 +37,9 @@ export function PasskeySettings() {
     try {
       const { error } =
         action === "add"
-          ? await supabase.auth.registerPasskey()
+          ? other
+            ? await supabase.auth.registerPasskey()
+            : await registerHere(supabase.auth.passkey)
           : action === "rename"
             ? await supabase.auth.passkey.update({
                 passkeyId: id,
@@ -166,14 +173,27 @@ export function PasskeySettings() {
         </p>
       ) : (
         keys && (
-          <button
-            className="primary"
-            type="button"
-            disabled={busy || loading || !!editing}
-            onClick={() => void change("add")}
-          >
-            Passkey toevoegen
-          </button>
+          <>
+            <button
+              className="primary"
+              type="button"
+              disabled={busy || loading || !!editing}
+              onClick={() => void change("add")}
+            >
+              Passkey op dit apparaat toevoegen
+            </button>
+            <small>
+              Op iPhone kun je de passkey opslaan in Wachtwoorden. Bevestig met
+              Face ID, Touch ID of je toegangscode.
+            </small>
+            <button
+              type="button"
+              disabled={busy || loading || !!editing}
+              onClick={() => void change("add", "", true)}
+            >
+              Ander apparaat of beveiligingssleutel
+            </button>
+          </>
         )
       )}
     </section>
