@@ -42,7 +42,7 @@ export type Order = OrderRow & {
   })[];
   available?: Appointment[];
   hours: { id: string; name: string; started: string; minutes: number }[];
-  tasks: { label: string; done: boolean }[];
+  tasks: Task[];
   history?: {
     id: number;
     actor: string;
@@ -74,6 +74,8 @@ export function findOrders(rows: OrderRow[], query: string, status: string) {
   );
 }
 const errors: Record<string, string> = {
+  open_clock:
+    "Er loopt nog een kloksessie op deze werkorder. Laat eerst iedereen uitklokken.",
   stale_order: "Deze werkorder is gewijzigd. Vernieuw eerst het overzicht.",
   invalid_owner: "Kies een actief teamlid als verantwoordelijke.",
   invalid_vehicle: "Kies een actieve auto van deze klant.",
@@ -97,6 +99,24 @@ export const orders = (customer?: string) =>
   call<OrderRow[]>("list", { customer_id: customer });
 export const order = (id: string) => call<Order>("detail", { id });
 export const saveOrder = (
-  action: "create" | "update" | "link" | "task" | "toggle" | "remove",
+  action:
+    "create" | "update" | "link" | "task" | "toggle" | "remove" | "assign",
   payload: Json,
 ) => call<string>(action, payload);
+export const priorities = { high: "Hoog", normal: "Normaal", low: "Laag" };
+export type Task = {
+  label: string;
+  done: boolean;
+  assignee?: string | null;
+  person?: string | null;
+  due?: string | null;
+  notes?: string;
+  priority?: keyof typeof priorities;
+};
+export const tasks = () =>
+  call<
+    (Task &
+      Pick<Order, "id" | "number" | "title" | "revision" | "status"> & {
+        index: number;
+      })[]
+  >("tasks", {});

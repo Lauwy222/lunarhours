@@ -63,14 +63,21 @@ export function Shell() {
             ＋ <span>Uren toevoegen</span>
           </NavLink>
           <AgendaLink />
-          <NavLink to="/orders">▤ <span>Werkorders</span></NavLink>
+          <NavLink to="/tasks">
+            ✓ <span>Taken</span>
+          </NavLink>
+          <NavLink to="/orders">
+            ▤ <span>Werkorders</span>
+          </NavLink>
           <NavLink to="/stock">
             ▤ <span>Garagevoorraad</span>
           </NavLink>
           {admin && (
             <>
               <p className="nav-label">BEHEER</p>
-              <NavLink to="/customers">◎ <span>Klanten</span></NavLink>
+              <NavLink to="/customers">
+                ◎ <span>Klanten</span>
+              </NavLink>
               <NavLink end to="/admin">
                 ◉ <span>Teamoverzicht</span>
               </NavLink>
@@ -79,6 +86,12 @@ export function Shell() {
               </NavLink>
               <NavLink to="/admin/weights">
                 ％ <span>Verdeling</span>
+              </NavLink>
+              <NavLink to="/admin/finance">
+                € <span>Financiën</span>
+              </NavLink>
+              <NavLink to="/admin/purchasing">
+                ↗ <span>Inkoop</span>
               </NavLink>
               <NavLink to="/admin/stock">
                 ▦ <span>Voorraadbeheer</span>
@@ -99,7 +112,10 @@ export function Shell() {
             aria-label={`Profiel van ${profile?.display_name} openen`}
             title="Mijn profiel"
           >
-            <Avatar name={profile?.display_name ?? ""} path={profile?.avatar_path ?? null} />
+            <Avatar
+              name={profile?.display_name ?? ""}
+              path={profile?.avatar_path ?? null}
+            />
             <div>
               <strong>{profile?.display_name}</strong>
               <small>{admin ? "Administrator" : "Teamlid"}</small>

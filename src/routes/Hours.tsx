@@ -21,6 +21,7 @@ import { currentMonth, duration, local, minutes } from "../lib/time";
 import { summarize } from "../lib/report";
 import { downloadCsv, entriesCsv } from "../lib/csv";
 import { PersonalWeek } from "../components/PersonalWeek";
+import { Clock } from "../components/Clock";
 
 export function EntryTable({
   entries,
@@ -100,6 +101,7 @@ export function EntryTable({
   );
 }
 export function Hours({ all = false }: { all?: boolean }) {
+  const [version, setVersion] = useState(0);
   const { profile } = useAuth();
   const [month, setMonth] = useState(currentMonth),
     [person, setPerson] = useState(""),
@@ -139,7 +141,17 @@ export function Hours({ all = false }: { all?: boolean }) {
           ＋ Werkmoment toevoegen
         </Link>
       </PageTitle>
-      {!all && <PersonalWeek user={profile!.id} />}
+      {!all && (
+        <>
+          <Clock
+            saved={() => {
+              setVersion((v) => v + 1);
+              state.reload();
+            }}
+          />
+          <PersonalWeek key={version} user={profile!.id} />
+        </>
+      )}
       <div className="section-bar">
         <h2>{all ? "Registraties" : "Jouw maandoverzicht"}</h2>
         <MonthPicker month={month} onChange={setMonth} />

@@ -14,6 +14,8 @@ import { profiles } from "../data/queries";
 import { appointmentUrl } from "../data/workshop";
 import {
   cents,
+  priorities,
+  type Task,
   closed,
   euros,
   findOrders,
@@ -401,6 +403,7 @@ const actionNames: Record<string, string> = {
   create: "Aangemaakt",
   update: "Bijgewerkt",
   task: "Taak toegevoegd",
+  assign: "Taak of toewijzing bijgewerkt",
   toggle: "Taak afgevinkt of heropend",
   remove: "Taak verwijderd",
   link: "Afspraak gekoppeld",
@@ -410,10 +413,82 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
   const [edit, setEdit] = useState(false),
     [busy, setBusy] = useState(false),
     [issue, setIssue] = useState("");
-  const [label, setLabel] = useState(""),
-    [event, setEvent] = useState("");
+  const [event, setEvent] = useState("");
+  const viewer = useAuth().profile?.id;
+  const people = useLoad(
+    () => (admin ? profiles() : Promise.resolve([])),
+    [admin],
+  );
+  function taskForm(t?: Task, index?: number) {
+    return (
+      <form
+        className="opgrid"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          const field = (k: string) => String(form.get(k) ?? "").trim();
+          if (field("label"))
+            void change(index == null ? "task" : "assign", {
+              ...(index == null ? {} : { index }),
+              label: field("label"),
+              assignee: field("assignee"),
+              priority: field("priority"),
+              due: field("due"),
+              notes: field("notes"),
+            });
+        }}
+      >
+        <label>
+          Taak
+          <input
+            aria-label={t ? "Taak bewerken" : "Nieuwe taak"}
+            name="label"
+            required
+            maxLength={200}
+            placeholder="Bijv. Hemel demonteren"
+            defaultValue={t?.label}
+          />
+        </label>
+        <label>
+          Toewijzen aan
+          <select name="assignee" defaultValue={t?.assignee ?? ""}>
+            <option value="">Hele werkorderteam</option>
+            {people.data
+              ?.filter((p) => p.is_active || p.id === t?.assignee)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name}
+                  {!p.is_active ? " (inactief)" : ""}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Prioriteit
+          <select name="priority" defaultValue={t?.priority ?? "normal"}>
+            {Object.entries(priorities).map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Deadline
+          <input name="due" type="date" defaultValue={t?.due ?? ""} />
+        </label>
+        <label>
+          Omschrijving
+          <input name="notes" maxLength={1000} defaultValue={t?.notes} />
+        </label>
+        <button disabled={busy || people.loading || !!people.error}>
+          {t ? "Taak opslaan" : "+ Taak"}
+        </button>
+      </form>
+    );
+  }
   async function change(
-    action: "task" | "toggle" | "remove" | "link",
+    action: "task" | "assign" | "toggle" | "remove" | "link",
     extra: Record<string, string | number>,
   ) {
     if (!job || busy) return;
@@ -421,7 +496,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
     setIssue("");
     try {
       await saveOrder(action, { id, revision: job.revision, ...extra });
-      if (action === "task") setLabel("");
+
       if (action === "link") setEvent("");
       reload();
     } catch (e) {
@@ -531,49 +606,58 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
           )}
           {!job.tasks.length && <p className="muted">Nog geen taken.</p>}
           {job.tasks.map((t, index) => (
-            <div key={index} className="job-task">
-              <label>
-                <input
-                  disabled={busy || finished}
-                  type="checkbox"
-                  checked={t.done}
-                  onChange={() => void change("toggle", { index })}
-                />
-                <span>{t.label}</span>
-              </label>
+            <div key={index} className="taskline">
+              <div className="job-task">
+                <label>
+                  <input
+                    disabled={
+                      busy ||
+                      finished ||
+                      (!admin && !!t.assignee && t.assignee !== viewer)
+                    }
+                    type="checkbox"
+                    checked={t.done}
+                    onChange={() => void change("toggle", { index })}
+                  />
+                  <span>{t.label}</span>
+                </label>
+                {admin && !finished && (
+                  <button
+                    className="text-button"
+                    disabled={busy}
+                    aria-label={"Verwijder " + t.label}
+                    onClick={() => {
+                      if (window.confirm("Taak verwijderen?"))
+                        void change("remove", { index });
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <small>
+                {t.person || "Hele werkorderteam"} ·{" "}
+                {priorities[t.priority ?? "normal"]} ·{" "}
+                {t.due || "Geen deadline"}
+              </small>
+              {t.notes && <p>{t.notes}</p>}
               {admin && !finished && (
-                <button
-                  className="text-button"
-                  disabled={busy}
-                  aria-label={"Verwijder " + t.label}
-                  onClick={() => {
-                    if (window.confirm("Taak verwijderen?"))
-                      void change("remove", { index });
-                  }}
-                >
-                  ×
-                </button>
+                <details>
+                  <summary>Toewijzen of wijzigen</summary>
+                  {taskForm(t, index)}
+                </details>
               )}
             </div>
           ))}
           {admin && !finished && (
-            <form
-              className="job-tools"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (label.trim()) void change("task", { label });
-              }}
-            >
-              <input
-                aria-label="Nieuwe taak"
-                required
-                maxLength={200}
-                placeholder="Bijv. Hemel demonteren"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-              />
-              <button disabled={busy}>+ Taak</button>
-            </form>
+            <>
+              <Notice error>{people.error}</Notice>
+              <small>
+                Met een taak geef je het teamlid toegang tot de werkorder en
+                foto's. Bedragen blijven privé voor beheerders.
+              </small>
+              {taskForm()}
+            </>
           )}
         </section>
         <section className="panel crm-block">
@@ -682,12 +766,15 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
         <>
           <section className="panel crm-block">
             <h2>Bedragen</h2>
+            <Link className="table-link" to={"/admin/finance?order=" + job.id}>
+              Bekijk kosten en winst
+            </Link>
             <div className="job-stats">
               {[
                 ["Verkoopprijs", job.sale_cents],
                 ["Materiaalkosten", job.material_cents],
                 [
-                  "Na materiaalkosten",
+                  "Verschil invoerbedragen",
                   job.sale_cents != null && job.material_cents != null
                     ? job.sale_cents - job.material_cents
                     : null,
@@ -700,8 +787,9 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
               ))}
             </div>
             <small>
-              Alleen zichtbaar voor beheerders. Arbeid en overige kosten zijn
-              nog niet afgetrokken.
+              Alleen voor beheerders. Dit verschil houdt geen rekening met btw,
+              arbeid of overige kosten. Stel de btw-basis en kosten in via
+              Financiën.
             </small>
           </section>
           <details className="panel crm-block">

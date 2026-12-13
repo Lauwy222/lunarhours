@@ -8,13 +8,23 @@ import { configured } from "./data/client";
 import { Loading } from "./components/ui";
 import "./styles.css";
 import "./workshop.css";
+import "./operations.css";
+const Finance = lazy(() => import("./routes/Finance"));
+const Purchasing = lazy(() => import("./routes/Purchasing"));
+const Tasks = lazy(() => import("./routes/Tasks"));
 
 const Hours = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Hours })),
 );
-const Agenda = lazy(() => import("./routes/Agenda").then((m) => ({ default: m.Agenda })));
-const Orders = lazy(() => import("./routes/Orders").then((m) => ({ default: m.Orders })));
-const Customers = lazy(() => import("./routes/Customers").then((m) => ({ default: m.Customers })));
+const Agenda = lazy(() =>
+  import("./routes/Agenda").then((m) => ({ default: m.Agenda })),
+);
+const Orders = lazy(() =>
+  import("./routes/Orders").then((m) => ({ default: m.Orders })),
+);
+const Customers = lazy(() =>
+  import("./routes/Customers").then((m) => ({ default: m.Customers })),
+);
 const Team = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Team })),
 );
@@ -27,7 +37,9 @@ const Weights = lazy(() =>
 const Stock = lazy(() =>
   import("./routes/Stock").then((m) => ({ default: m.Stock })),
 );
-const ProfilePage = lazy(() => import("./routes/Profile").then((m) => ({ default: m.ProfilePage })));
+const ProfilePage = lazy(() =>
+  import("./routes/Profile").then((m) => ({ default: m.ProfilePage })),
+);
 const Audit = lazy(() =>
   import("./routes/Admin").then((m) => ({ default: m.Audit })),
 );
@@ -59,6 +71,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route index element={<Hours />} />
                   <Route path="/agenda" element={<Agenda />} />
                   <Route path="/orders" element={<Orders />} />
+                  <Route path="/tasks" element={<Tasks />} />
                   <Route path="/orders/:id" element={<Orders />} />
                   <Route path="/customers/:id" element={<Customers />} />
                   <Route path="/entries/new" element={<EntryEditor />} />
@@ -71,6 +84,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                     <Route path="/admin/entries" element={<Hours all />} />
                     <Route path="/admin/weights" element={<Weights />} />
                     <Route path="/admin/stock" element={<Stock admin />} />
+                    <Route path="/admin/finance" element={<Finance />} />
+                    <Route path="/admin/purchasing" element={<Purchasing />} />
                     <Route path="/admin/users" element={<Users />} />
                     <Route path="/admin/audit" element={<Audit />} />
                   </Route>
