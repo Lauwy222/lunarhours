@@ -20,6 +20,8 @@ export async function agendaAction(
   });
   if (error) {
     const messages: Record<string, string> = {
+      order_mismatch: "De klant, auto en categorie moeten overeenkomen met de werkorder.",
+      invalid_order: "De werkorder is gesloten of niet beschikbaar.",
       linked_stock: "Deze afspraak heeft voorraadkoppelingen. Behoud de klant en auto of maak een nieuwe afspraak.",
       invalid_vehicle: "Selecteer een actieve auto van deze klant.",
       invalid_customer: "Deze klant is niet meer actief. Kies een andere klant.",

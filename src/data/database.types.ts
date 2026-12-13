@@ -221,6 +221,7 @@ export type Database = {
       };
       time_entries: {
         Row: {
+          work_order_id: string | null;
           category: string;
           created_at: string;
           customer_reference: string | null;
@@ -234,6 +235,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          work_order_id?: string | null;
           category: string;
           created_at?: string;
           customer_reference?: string | null;
@@ -246,6 +248,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          work_order_id?: string | null;
           category?: string;
           created_at?: string;
           customer_reference?: string | null;
@@ -311,6 +314,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      orders: { Args: { p_action: string; p_data: Json }; Returns: Json };
       crm: { Args: { p_action: string; p_data: Json }; Returns: Json };
       workshop: { Args: { p_action: string; p_data: Json }; Returns: Json };
       agenda_read: { Args: { p_from: string; p_until: string }; Returns: Json };

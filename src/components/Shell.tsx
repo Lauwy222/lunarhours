@@ -63,6 +63,7 @@ export function Shell() {
             ＋ <span>Uren toevoegen</span>
           </NavLink>
           <AgendaLink />
+          <NavLink to="/orders">▤ <span>Werkorders</span></NavLink>
           <NavLink to="/stock">
             ▤ <span>Garagevoorraad</span>
           </NavLink>

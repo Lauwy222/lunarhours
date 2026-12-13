@@ -13,6 +13,7 @@ const Hours = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Hours })),
 );
 const Agenda = lazy(() => import("./routes/Agenda").then((m) => ({ default: m.Agenda })));
+const Orders = lazy(() => import("./routes/Orders").then((m) => ({ default: m.Orders })));
 const Customers = lazy(() => import("./routes/Customers").then((m) => ({ default: m.Customers })));
 const Team = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Team })),
@@ -57,6 +58,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route element={<Shell />}>
                   <Route index element={<Hours />} />
                   <Route path="/agenda" element={<Agenda />} />
+                  <Route path="/orders" element={<Orders />} />
+                  <Route path="/orders/:id" element={<Orders />} />
                   <Route path="/customers/:id" element={<Customers />} />
                   <Route path="/entries/new" element={<EntryEditor />} />
                   <Route path="/entries/:id/edit" element={<EntryEditor />} />

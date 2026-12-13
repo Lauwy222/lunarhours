@@ -19,6 +19,7 @@ import {
 } from "../data/workshop";
 import { dateLabel, span } from "../lib/agenda";
 import { roofs, vehicleOptions } from "../lib/vehicle";
+import { orders } from "../data/orders";
 
 export function Customers() {
   const { id } = useParams();
@@ -275,6 +276,12 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
                     <Link className="button" to={plan + "&vehicle=" + v.id}>
                       Inplannen
                     </Link>
+                    <Link
+                      className="button"
+                      to={"/orders/new?customer=" + id + "&vehicle=" + v.id}
+                    >
+                      + Werkorder
+                    </Link>
                     <button onClick={() => setEdit(v)}>Bewerken</button>
                   </>
                 )}
@@ -288,6 +295,7 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
           </article>
         ))}
       </div>
+      {admin && <CustomerOrders id={id} active={!c.archived} />}
       <h2>{admin ? "Alle afspraken" : "Jouw afspraak"}</h2>
       <section className="panel crm-list">
         {!events.length && <Empty>Nog geen afspraken.</Empty>}
@@ -329,5 +337,34 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
         )
       )}
     </div>
+  );
+}
+function CustomerOrders({ id, active }: { id: string; active: boolean }) {
+  const { data, loading, error } = useLoad(() => orders(id), [id]);
+  return (
+    <section className="panel crm-block">
+      <div className="agenda-line">
+        <h2>Werkorders</h2>
+        {active && (
+          <Link className="button" to={"/orders/new?customer=" + id}>
+            + Werkorder
+          </Link>
+        )}
+      </div>
+      <Notice error>{error}</Notice>
+      {loading ? (
+        <Loading />
+      ) : data?.length === 0 ? (
+        <p>Nog geen werkorders.</p>
+      ) : (
+        data?.map((r) => (
+          <p key={r.id}>
+            <Link to={"/orders/" + r.id}>
+              {r.number} · {r.title} · {r.car}
+            </Link>
+          </p>
+        ))
+      )}
+    </section>
   );
 }

@@ -1,0 +1,102 @@
+import type { Json } from "./database.types";
+import { supabase, friendlyError } from "./client";
+import type { Appointment } from "./workshop";
+
+export const statuses = {
+  draft: "Concept",
+  planned: "Gepland",
+  working: "Bezig",
+  waiting: "In afwachting",
+  done: "Afgerond",
+  cancelled: "Geannuleerd",
+};
+export type Status = keyof typeof statuses;
+export const closed = (status: Status) =>
+  status === "done" || status === "cancelled";
+export type OrderRow = {
+  id: string;
+  number: string;
+  title: string;
+  status: Status;
+  owner: string;
+  due: string | null;
+  customer_id: string | null;
+  vehicle_id: string | null;
+  customer: string | null;
+  car: string | null;
+  planned_minutes: number;
+  actual: number;
+};
+type Item = { name: string; qty: number; unit: string };
+export type Order = OrderRow & {
+  owner_id: string;
+  scope: string;
+  revision: number;
+  sale_cents?: number | null;
+  material_cents?: number | null;
+  events: (Appointment & {
+    team: string[];
+    held: Item[];
+    used: Item[];
+    cancelled: boolean;
+  })[];
+  available?: Appointment[];
+  hours: { id: string; name: string; started: string; minutes: number }[];
+  tasks: { label: string; done: boolean }[];
+  history?: {
+    id: number;
+    actor: string;
+    created: string;
+    action: string;
+    status?: Status;
+  }[];
+};
+export const euros = (n: number) =>
+  new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(
+    n / 100,
+  );
+export function cents(value: string) {
+  const input = value.trim().replace(",", ".");
+  if (!input) return null;
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(input))
+    throw new Error("Vul een positief bedrag in met maximaal twee decimalen.");
+  return Math.round(Number(input) * 100);
+}
+export function findOrders(rows: OrderRow[], query: string, status: string) {
+  const key = (value: string) => value.toLowerCase().replace(/[-\s]/g, "");
+  return rows.filter(
+    (r) =>
+      (status === "all" ||
+        (status === "open" ? !closed(r.status) : r.status === status)) &&
+      [r.title, r.number, r.owner, r.customer, r.car].some((x) =>
+        key(x ?? "").includes(key(query)),
+      ),
+  );
+}
+const errors: Record<string, string> = {
+  stale_order: "Deze werkorder is gewijzigd. Vernieuw eerst het overzicht.",
+  invalid_owner: "Kies een actief teamlid als verantwoordelijke.",
+  invalid_vehicle: "Kies een actieve auto van deze klant.",
+  outstanding_holds:
+    "Boek het werkelijke verbruik of geef de reserveringen vrij voordat je de werkorder afsluit.",
+  closed_order:
+    "Deze werkorder is gesloten. Heropen hem om wijzigingen aan te brengen.",
+  order_mismatch:
+    "De afspraak is al gekoppeld of heeft een andere klant, auto of categorie.",
+  invalid_task: "Controleer de taak en probeer het opnieuw.",
+};
+async function call<T>(action: string, payload: Json): Promise<T> {
+  const { data, error } = await supabase.rpc("orders", {
+    p_action: action,
+    p_data: payload,
+  });
+  if (error) throw new Error(errors[error.message] ?? friendlyError(error));
+  return data as unknown as T;
+}
+export const orders = (customer?: string) =>
+  call<OrderRow[]>("list", { customer_id: customer });
+export const order = (id: string) => call<Order>("detail", { id });
+export const saveOrder = (
+  action: "create" | "update" | "link" | "task" | "toggle" | "remove",
+  payload: Json,
+) => call<string>(action, payload);
