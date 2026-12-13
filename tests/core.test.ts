@@ -35,6 +35,7 @@ function entry(
     description: "Werk",
     notes: null,
     customer_reference: null,
+      work_order_id: null,
     created_at: start,
     updated_at: start,
   };

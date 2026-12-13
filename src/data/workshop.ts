@@ -98,6 +98,7 @@ export function duplicateContact(c: Contact, input: Record<string, string>) {
   );
 }
 const messages: Record<string, string> = {
+  closed_order: "Deze werkorder is afgesloten. Vraag een beheerder om hem te heropenen.",
   vehicle_required: "Voeg een auto toe om deze klant op te slaan.",
   last_vehicle:
     "Voeg eerst een andere auto toe of archiveer het hele klantdossier.",

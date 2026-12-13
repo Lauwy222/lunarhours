@@ -146,6 +146,32 @@ function ShiftCard({
               />
             )}
           </div>
+          {e.work_order_id
+            ? (admin || !e.cancelled) && (
+                <Link className="button" to={"/orders/" + e.work_order_id}>
+                  Werkorder openen
+                </Link>
+              )
+            : admin &&
+              !e.cancelled &&
+              (e.category === "internal" ||
+                (e.customer_id && e.vehicle_id)) && (
+                <Link
+                  className="button"
+                  state={{ title: e.title, owner: e.owner_id }}
+                  to={
+                    "/orders/new?" +
+                    new URLSearchParams({
+                      event: e.id,
+                      customer: e.customer_id ?? "",
+                      vehicle: e.vehicle_id ?? "",
+                      category: e.category,
+                    })
+                  }
+                >
+                  Werkorder aanmaken
+                </Link>
+              )}
           <AppointmentStock shift={e} admin={admin} />
           {admin && !e.cancelled && (
             <div className="shift-buttons shift-admin">
@@ -180,7 +206,7 @@ export function Agenda() {
   const selected = params.get("shift") || "";
   const { begin, end, from, until } = period(date, view);
   const [editor, setEditor] = useState<Shift | "new" | null>(() =>
-    admin && params.has("customer") ? "new" : null,
+    admin && (params.has("customer") || params.has("order")) ? "new" : null,
   );
   const [busy, setBusy] = useState(false),
     [feedback, setFeedback] = useState(""),
@@ -294,6 +320,7 @@ export function Agenda() {
           shift={editor === "new" ? undefined : editor}
           initialCustomer={params.get("customer")}
           initialVehicle={params.get("vehicle")}
+          initialOrder={params.get("order")}
           day={date}
           people={data.team}
           close={() => navigate(date, view, selected, true)}

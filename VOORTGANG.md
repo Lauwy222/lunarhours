@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+PR #36. Databaseproef op 491d810 geslaagd, inclusief 14 integratietests met echte lokale accounts, gekoppelde uren, annuleringen, materiaal en privéfoto's. Migratie 20261213195941_work_orders toegepast. RLS aan, geen anonieme RPC of directe inzage in werkorders, fotobucket privé, bestaande vier urenregels ongewijzigd en niet automatisch gekoppeld. Lokaal npm run check en zes DOM-proeven groen. Nieuwe DOM-proef maakt vanuit een klant een order, controleert bedragen, vinkt een taak af en opent een vooraf ingevuld urenformulier. Laatste CI en publicatie nog controleren.
+
 Werkorders in ontwikkeling. Migratie voor private werkorders en historie, foto's, uren en afspraakverbinding klaar voor geïsoleerde tests. Uitgenodigde teamleden en verantwoordelijke krijgen toegang tot werk en checklist. Kosten en historie alleen voor beheer. Gebruik #8 voor de samenhang met afspraken, uren en voorraadhistorie.
 
 13 december. Gebruiker vraagt door te gaan na advies voor werkorders. Start #8 vanaf 6f3d8d9. Koppel klant en voertuig of intern project aan nummer, status, verantwoordelijke, afspraken, uren en voorraad. Beperk financiële informatie tot beheerders. Test met geïsoleerde accounts voordat de database en app worden gepubliceerd. Geen wijzigingen aan mail of publieke registratie in deze stap.

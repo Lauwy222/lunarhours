@@ -5,10 +5,12 @@ import { CustomerEditor } from "./CustomerEditor";
 import { Notice, useLoad } from "./ui";
 
 export function CustomerPicker({
+  forOrder,
   shift,
   initialCustomer,
   initialVehicle,
 }: {
+  forOrder?: boolean;
   shift?: Shift;
   initialCustomer?: string | null;
   initialVehicle?: string | null;
@@ -113,16 +115,18 @@ export function CustomerPicker({
           </label>
         </>
       )}
-      <label>
-        Afgesproken met de klant
-        <textarea
-          name="customer_brief"
-          rows={3}
-          maxLength={2000}
-          defaultValue={shift?.customer_brief}
-          placeholder="Wensen, uitvoering, brengen en ophalen. Zichtbaar voor genodigden."
-        />
-      </label>
+      {!forOrder && (
+        <label>
+          Afgesproken met de klant
+          <textarea
+            name="customer_brief"
+            rows={3}
+            maxLength={2000}
+            defaultValue={shift?.customer_brief}
+            placeholder="Wensen, uitvoering, brengen en ophalen. Zichtbaar voor genodigden."
+          />
+        </label>
+      )}
       {editor === "customer" && (
         <CustomerEditor
           kind="customer"

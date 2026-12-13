@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+import { orders, closed, type OrderRow } from "../data/orders";
 import { DateTime } from "luxon";
 import { useAuth } from "../auth/AuthProvider";
 import {
@@ -26,14 +32,15 @@ export function EntryEditor() {
     { profile } = useAuth();
   const state = useLoad(async () => {
     const people = profile!.role === "admin" ? await profiles() : [profile!];
-    if (!id) return { entry: null, people };
+    const jobs = await orders().catch(() => null);
+    if (!id) return { entry: null, people, jobs };
     const { data, error } = await supabase
       .from("time_entries")
       .select("*")
       .eq("id", id)
       .single();
     if (error) throw error;
-    return { entry: data, people };
+    return { entry: data, people, jobs };
   }, [id, profile!.id, profile!.role]);
   return (
     <>
@@ -50,6 +57,7 @@ export function EntryEditor() {
             key={id ?? "new"}
             entry={state.data.entry}
             people={state.data.people}
+            jobs={state.data.jobs}
           />
         )
       )}
@@ -59,12 +67,21 @@ export function EntryEditor() {
 function EntryForm({
   entry,
   people,
+  jobs,
 }: {
   entry: Entry | null;
   people: Profile[];
+  jobs: OrderRow[] | null;
 }) {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const preset = !entry
+    ? jobs?.find((j) => j.id === params.get("order") && !closed(j.status))
+    : null;
+  const [orderId, setOrderId] = useState(
+    entry?.work_order_id ?? preset?.id ?? "",
+  );
   const [user, setUser] = useState(entry?.user_id ?? profile!.id);
   const [date, setDate] = useState(
     entry ? local(entry.started_at).toISODate()! : today(),
@@ -87,9 +104,16 @@ function EntryForm({
     [endOffset, setEndOffset] = useState(
       entry ? local(entry.ended_at).toFormat("ZZ") : "",
     );
-  const [category, setCategory] = useState(entry?.category ?? ""),
-    [reference, setReference] = useState(entry?.customer_reference ?? ""),
-    [description, setDescription] = useState(entry?.description ?? ""),
+  const [category, setCategory] = useState(
+      entry?.category ??
+        (preset ? (preset.customer_id ? "customer" : "internal") : ""),
+    ),
+    [reference, setReference] = useState(
+      entry?.customer_reference ?? (preset?.customer_id ? preset.number : ""),
+    ),
+    [description, setDescription] = useState(
+      entry?.description ?? preset?.title ?? "",
+    ),
     [notes, setNotes] = useState(entry?.notes ?? "");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -131,6 +155,7 @@ function EntryForm({
     setBusy(true);
     const fields = {
       ...times,
+      work_order_id: orderId || null,
       description: description.trim(),
       notes: notes.trim() || null,
       category,
@@ -152,7 +177,14 @@ function EntryForm({
     if (result.error) {
       setError(friendlyError(result.error));
       setBusy(false);
-    } else navigate(profile!.id === user ? "/" : "/admin/entries");
+    } else
+      navigate(
+        orderId
+          ? "/orders/" + orderId
+          : profile!.id === user
+            ? "/"
+            : "/admin/entries",
+      );
   }
   async function remove() {
     if (
@@ -297,6 +329,7 @@ function EntryForm({
             value={category}
             onChange={(e) => {
               setCategory(e.target.value);
+              setOrderId("");
               if (e.target.value !== "customer") setReference("");
             }}
           >
@@ -308,6 +341,49 @@ function EntryForm({
             ))}
           </select>
         </label>
+        {!jobs && (
+          <Notice error>
+            Werkorders konden niet worden geladen. Vernieuw om een koppeling te
+            kiezen.
+          </Notice>
+        )}
+        {category && category !== "private" && jobs && (
+          <label>
+            Werkorder
+            <select
+              value={orderId}
+              onChange={(e) => {
+                const job = jobs.find((j) => j.id === e.target.value);
+                if (
+                  category === "customer" &&
+                  (!reference ||
+                    jobs.some(
+                      (j) => j.id === orderId && j.number === reference,
+                    ))
+                )
+                  setReference(job?.number ?? "");
+                if (job && !description) setDescription(job.title);
+                setOrderId(e.target.value);
+              }}
+            >
+              <option value="">Zonder werkorder</option>
+              {orderId && !jobs.some((j) => j.id === orderId) && (
+                <option value={orderId}>Eerder gekoppelde werkorder</option>
+              )}
+              {jobs
+                .filter(
+                  (j) =>
+                    (!closed(j.status) || j.id === entry?.work_order_id) &&
+                    Boolean(j.customer_id) === (category === "customer"),
+                )
+                .map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.number} · {j.title} {j.car}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {category === "customer" && (
           <label>
             Klantreferentie <span className="optional">optioneel</span>

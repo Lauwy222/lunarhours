@@ -86,6 +86,7 @@ export function EditShift({
   shift,
   initialCustomer,
   initialVehicle,
+  initialOrder,
   day,
   people,
   close,
@@ -94,6 +95,7 @@ export function EditShift({
   shift?: Shift;
   initialCustomer?: string | null;
   initialVehicle?: string | null;
+  initialOrder?: string | null;
   day: string;
   people: Profile[];
   close: () => void;
@@ -105,7 +107,8 @@ export function EditShift({
   );
   const [owner, setOwner] = useState(shift?.owner_id ?? "");
   const [category, setCategory] = useState<Category>(
-    shift?.category ?? "customer",
+    shift?.category ??
+      (initialOrder && !initialCustomer ? "internal" : "customer"),
   );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -142,6 +145,7 @@ export function EditShift({
         customer: field(f, "customer"),
         customer_id: field(f, "customer_id") || null,
         vehicle_id: field(f, "vehicle_id") || null,
+        work_order_id: shift ? undefined : initialOrder,
         customer_brief: field(f, "customer_brief"),
         notes: field(f, "notes"),
         location: field(f, "location"),
@@ -159,6 +163,12 @@ export function EditShift({
   return (
     <form className="panel form-panel shift-editor" onSubmit={save}>
       <h2>{shift ? "Shift wijzigen" : "Nieuwe afspraak"}</h2>
+      {(initialOrder || shift?.work_order_id) && (
+        <p className="fine">
+          Gekoppeld aan een werkorder. Houd de categorie, klant en auto gelijk.
+          Genodigden krijgen toegang tot de werkorder en de bijbehorende foto's.
+        </p>
+      )}
       <fieldset disabled={busy}>
         <div className="form-row">
           <label>
