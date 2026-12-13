@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../data/client";
 import { useAuth } from "./AuthProvider";
 import { passkeyError, supportsPasskeys } from "./passkeys";
 import { Loading, Notice } from "../components/ui";
+
+import { offerAutofill } from "./devicePasskey";
 
 export function Login() {
   const { session, loading } = useAuth();
@@ -13,15 +15,60 @@ export function Login() {
     [pending, setPending] = useState<"form" | "passkey" | null>(null),
     [message, setMessage] = useState("");
   const busy = pending !== null;
+  const autofill = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (busy || loading || session || reset || !supportsPasskeys()) return;
+    let last = 0;
+    function offer() {
+      if (document.visibilityState === "hidden" || Date.now() - last < 240000)
+        return;
+      last = Date.now();
+      autofill.current?.abort();
+      const controller = new AbortController();
+      autofill.current = controller;
+      let selected = false;
+      void offerAutofill(supabase.auth.passkey, controller.signal, () => {
+        selected = true;
+        setPending("passkey");
+        setMessage("");
+      })
+        .catch((error) => {
+          if (selected)
+            setMessage(
+              passkeyError(
+                error,
+                "Kies je passkey opnieuw of gebruik je wachtwoord.",
+              ),
+            );
+        })
+        .finally(() => {
+          if (selected) setPending(null);
+        });
+    }
+    offer();
+    document.addEventListener("visibilitychange", offer);
+    const timer = window.setInterval(offer, 240000);
+    return () => {
+      document.removeEventListener("visibilitychange", offer);
+      window.clearInterval(timer);
+      autofill.current?.abort();
+    };
+  }, [busy, loading, session, reset]);
   async function signInWithPasskey() {
     if (busy) return;
+    autofill.current?.abort();
     setPending("passkey");
     setMessage("");
     try {
       const { data, error } = await supabase.auth.signInWithPasskey();
       if (error || !data?.session) throw error;
     } catch (error) {
-      setMessage(passkeyError(error, "Inloggen met een passkey is niet gelukt. Probeer je wachtwoord."));
+      setMessage(
+        passkeyError(
+          error,
+          "Inloggen met een passkey is niet gelukt. Probeer je wachtwoord.",
+        ),
+      );
     } finally {
       setPending(null);
     }
@@ -29,6 +76,7 @@ export function Login() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    autofill.current?.abort();
     setPending("form");
     setMessage("");
     try {
@@ -95,7 +143,8 @@ export function Login() {
               E-mailadres
               <input
                 type="email"
-                autoComplete="username"
+                name="username"
+                autoComplete={reset ? "username" : "username webauthn"}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -122,24 +171,45 @@ export function Login() {
                   : "Inloggen →"}
             </button>
             {!reset && supportsPasskeys() && (
-              <button
-                type="button"
-                className="passkey-login"
-                disabled={busy}
-                onClick={signInWithPasskey}
-              >
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="7" cy="12" r="5" />
-                  <path d="M12 12h10m-2 0v4m-4-4v3" />
-                </svg>
-                {pending === "passkey" ? "Bevestig op je apparaat…" : "Inloggen met passkey"}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="passkey-login"
+                  disabled={busy}
+                  onClick={signInWithPasskey}
+                >
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="7" cy="12" r="5" />
+                    <path d="M12 12h10m-2 0v4m-4-4v3" />
+                  </svg>
+                  {pending === "passkey"
+                    ? "Bevestig op je apparaat…"
+                    : "Inloggen met passkey"}
+                </button>
+                <small className="muted">
+                  Op iPhone kun je op het e-mailveld tikken en een passkey uit
+                  Wachtwoorden kiezen. Alleen een QR-code? Log in met je
+                  wachtwoord en voeg via je naam een passkey toe op dit
+                  apparaat.
+                </small>
+              </>
             )}
             <button
               type="button"
               disabled={busy}
               className="text-button"
               onClick={() => {
+                autofill.current?.abort();
                 setReset(!reset);
                 setMessage("");
               }}
