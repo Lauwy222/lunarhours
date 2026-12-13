@@ -166,6 +166,11 @@ export function Stock({ admin = false }: { admin?: boolean }) {
         }
       >
         {admin && (
+          <Link className="button" to="/admin/purchasing">
+            Minimumvoorraad en inkoop
+          </Link>
+        )}
+        {admin && (
           <button
             className="primary"
             onClick={() => {

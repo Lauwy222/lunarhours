@@ -541,6 +541,69 @@ test("work orders isolate costs, hours, tasks, private photos and linked appoint
   assert.ok(detail.history.length>=5);
   assert.ok((await a.from("time_entries").insert({...entry,started_at:"2020-07-07T12:00:00Z",ended_at:"2020-07-07T13:00:00Z"})).error);
 });
+const ops=(client,p_action,p_data={})=>client.rpc("operations",{p_action,p_data});
+const jobs=(client,p_action,p_data={})=>client.rpc("orders",{p_action,p_data});
+test("one server clock per user, pauses, midnight split, overlap rollback and private finance",async()=>{
+ const base={title:"Kloktest",scope:"Licht",status:"planned",owner_id:aid,planned_minutes:120,sale_cents:65000,material_cents:10000};
+ const id=ok(await jobs(admin,"create",base));
+ const input={order:id,category:"internal",description:"Montage"};
+ for(const c of [adminAal1,createClient(url,key,options)]) assert.ok((await ops(c,"clock")).error);
+ assert.ok((await ops(b,"start",input)).error);
+ assert.ok((await ops(a,"start",{...input,category:"customer"})).error);
+ const starts=await Promise.all([ops(a,"start",input),ops(a,"start",input)]);
+ assert.equal(starts.filter(x=>!x.error).length,1);
+ let revision=ok(await ops(a,"clock")).clock.revision;
+ assert.equal(ok(await ops(b,"clock")).clock,null);
+ assert.ok((await jobs(admin,"update",{...base,id,status:"done",revision:1})).error);
+ const shift=()=>sql(`update private.clocks set running=date_trunc('minute',now())-interval '15 minutes' where user_id='${uuid(aid)}'`);
+ shift();
+ const newer=ok(await ops(a,"pause",{revision}));
+ assert.ok((await ops(a,"resume",{revision})).error);
+ assert.equal(ok(await ops(a,"clock")).clock.running,null);
+ revision=ok(await ops(a,"resume",{revision:newer}));
+ shift();
+ assert.equal((await ops(a,"stop",{revision})).error.code,"23P01");
+ assert.equal(ok(await ops(a,"clock")).clock.revision,revision);
+ assert.equal(ok(await jobs(a,"detail",{id})).actual,0);
+ // Fixed wall-clock fixture spans midnight and the spring DST gap, with a pause.
+ sql(`update private.clocks set running=null,spans='[["2017-03-25T22:30:00Z","2017-03-25T23:30:00Z"],["2017-03-26T00:30:00Z","2017-03-26T01:30:00Z"]]' where user_id='${uuid(aid)}'`);
+ ok(await ops(a,"stop",{revision}));
+ assert.equal(ok(await ops(a,"clock")).clock,null);
+ const detail=ok(await jobs(a,"detail",{id}));
+ assert.equal(detail.actual,120);assert.equal(detail.hours.length,3);
+ const finance={id,revision:1,booked:"2026-12-13",sale_vat:21,material_vat:0,other:0,hourly:1250};
+ for(const c of [a,adminAal1,createClient(url,key,options)]){
+   for(const action of ["finance","save_finance","purchasing","supplier","rule"])assert.ok((await ops(c,action,finance)).error);
+ }
+ const version=ok(await ops(admin,"save_finance",finance));
+ assert.ok((await ops(admin,"save_finance",finance)).error);
+ ok(await ops(admin,"save_finance",{...finance,version,hourly:1500}));
+ const row=ok(await ops(admin,"finance")).find(o=>o.id===id);
+ assert.equal(row.actual,120);assert.equal(row.settings.hourly_cents,1500);
+});
+test("supplier, minimum, private pricing and assignment with revocation",async()=>{
+ const supplier=ok(await ops(admin,"supplier",{name:"Vendor",contact:"Test"}));
+ const product=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Inkooptest",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
+ const rule={id:product.id,supplier:supplier.id,minimum:3,target:5,price:105,sku:"F01",reference:"SET"};
+ ok(await ops(admin,"rule",rule));
+ assert.ok((await ops(admin,"rule",rule)).error);
+ const items=ok(await ops(admin,"purchasing")).items;
+ assert.equal(items.find(i=>i.id===product.id).rule.price,105);
+ const id=ok(await jobs(admin,"create",{title:"Taaktest",scope:"",status:"planned",owner_id:aid,planned_minutes:60,sale_cents:4545}));
+ const task={id,revision:1,label:"Test",assignee:bid,due:"2027-01-15",priority:"high"};
+ assert.ok((await jobs(a,"task",task)).error);
+ assert.ok((await jobs(b,"detail",{id})).error);
+ ok(await jobs(admin,"task",task));
+ assert.equal(ok(await jobs(b,"detail",{id})).sale_cents,undefined);
+ assert.equal(ok(await jobs(b,"tasks")).find(t=>t.id===id).priority,"high");
+ assert.ok((await jobs(a,"toggle",{id,revision:2,index:0})).error);
+ assert.ok((await jobs(b,"assign",{...task,revision:2,index:0,assignee:aid})).error);
+ ok(await jobs(b,"toggle",{id,revision:2,index:0}));
+ ok(await jobs(admin,"assign",{...task,revision:3,index:0,assignee:aid}));
+ assert.ok((await jobs(b,"detail",{id})).error);
+ assert.equal(ok(await jobs(a,"tasks")).find(t=>t.id===id).done,true);
+});
+
 test("own account settings rotate password and request confirmed email change", async () => {
   const {client,id,password:current_password}=await user("settings");
   const original=ok(await client.auth.getUser()).user.email;

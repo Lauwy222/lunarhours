@@ -4,6 +4,16 @@ Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+Supabase 20261213210114_team_operations gelijk aan geteste SQL. Alle vijf tabellen RLS, nul direct leesbaar, geen anonieme RPC of directe toegang tot financials. Nog steeds 4 tijdregels, 6 producten, 0 werkorders. Productie geen testrecords. PR #38 UI klaar voor volledige CI.
+
+PR #37 main-run 49162673871 en Cloudflare groen. PR #38 eerste commit df07a2c doorstaat 16 integratietests (run 49163002786). Supabase team_operations toegepast als 20261213210114. Lokale UI alle vier onderdelen, 55 unittests, lint, typecheck, build en 6 DOM/SDK-tests groen. Controleer live rechten en aantallen, test de nieuwe schermen en push alle wijzigingen voor hercontrole.
+
+Live /login HTTP 200 met index-DcP22Nap, username webauthn, conditional en Profile-Csktuif5 inclusief apparaatkeuze. #10 inkoop lokaal toegevoegd, vrije voorraad minus reserveringen, concept-CSV, leveranciershistorie. Geen bestellingen. Nu #9 per taak toewijzen met expliciet werkordertoegang en beheerrechten, daarna complete controles.
+
+PR #37 na drie groene controles gemerged op 16a8d02, uitrol controleren via /login. #19 financiële berekening en pagina lokaal toegevoegd, route en tests volgen. Boekmaand per order, handmatige kosten, ontbrekende waarden of annulering uitgesloten. Nu #10 leveranciers en minimumvoorraad.
+
+PR #37 ac3cc58. Workers en check groen, database loopt. #6 prikklok gestart in 20261213205105_team_operations.sql, src/components/Clock.tsx en Hours.tsx. Serverminuten, pauzes, versies, atomaire boekingen gesplitst op lokale middernacht, annuleren met audit. Nog dispatcher en integratietests toevoegen. Nu #19 financiële brongegevens per werkorder.
+
 Passkeycontrole lokaal groen, 53 unittests, 6 DOM/SDK-tests, typecheck, lint en build. Bestaande waarschuwing bundel >500 kB. Nu GitHub en Cloudflare controleren.
 
 Mobiel lokaal gebouwd in src/auth/devicePasskey.ts, pages.tsx en PasskeySettings.tsx. De geïnstalleerde Supabase-client geeft conditional mediation niet door. Gebruik de tweestaps-API, lokale registratie met platform en residentKey required, behoud standaard alternatieve keuze en MFA. Testfixture aangepast voor typecheck, lint en hoofdletters in React-markup. npm.cmd run check en DOM-tests lopen, fysiek Apple-apparaat nog onbeproefd.

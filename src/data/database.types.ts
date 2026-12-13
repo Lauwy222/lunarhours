@@ -93,9 +93,30 @@ export type Database = {
         ];
       };
       profile_role_audit: {
-        Row: { id: string; user_id: string; actor_id: string; old_role: string; new_role: string; created_at: string };
-        Insert: { id?: string; user_id: string; actor_id: string; old_role: string; new_role: string; created_at?: string };
-        Update: { id?: string; user_id?: string; actor_id?: string; old_role?: string; new_role?: string; created_at?: string };
+        Row: {
+          id: string;
+          user_id: string;
+          actor_id: string;
+          old_role: string;
+          new_role: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          actor_id: string;
+          old_role: string;
+          new_role: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          actor_id?: string;
+          old_role?: string;
+          new_role?: string;
+          created_at?: string;
+        };
         Relationships: [];
       };
       profiles: {
@@ -187,7 +208,9 @@ export type Database = {
       };
       stock_products: {
         Row: {
-          barcode: string | null; category: string; catalog_source: string | null;
+          barcode: string | null;
+          category: string;
+          catalog_source: string | null;
           created_at: string;
           id: string;
           is_active: boolean;
@@ -198,7 +221,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          barcode?: string | null; category?: string; catalog_source?: string | null;
+          barcode?: string | null;
+          category?: string;
+          catalog_source?: string | null;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -208,7 +233,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          barcode?: string | null; category?: string; catalog_source?: string | null;
+          barcode?: string | null;
+          category?: string;
+          catalog_source?: string | null;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -315,13 +342,34 @@ export type Database = {
     };
     Functions: {
       orders: { Args: { p_action: string; p_data: Json }; Returns: Json };
+      operations: { Args: { p_action: string; p_data: Json }; Returns: Json };
       crm: { Args: { p_action: string; p_data: Json }; Returns: Json };
       workshop: { Args: { p_action: string; p_data: Json }; Returns: Json };
       agenda_read: { Args: { p_from: string; p_until: string }; Returns: Json };
-      agenda_action: { Args: { p_action: string; p_data: Json }; Returns: Json };
-      change_member_role: { Args: { p_user: string; p_role: string; p_expected_role: string }; Returns: Database["public"]["Tables"]["profiles"]["Row"] };
-      update_my_profile: { Args: { p_name: string; p_avatar: string }; Returns: Database["public"]["Tables"]["profiles"]["Row"] };
-      save_stock_product: { Args: { p_id: string; p_name: string; p_unit: string; p_active: boolean; p_barcode: string; p_category: string; p_source: string }; Returns: Database["public"]["Tables"]["stock_products"]["Row"] };
+      agenda_action: {
+        Args: { p_action: string; p_data: Json };
+        Returns: Json;
+      };
+      change_member_role: {
+        Args: { p_user: string; p_role: string; p_expected_role: string };
+        Returns: Database["public"]["Tables"]["profiles"]["Row"];
+      };
+      update_my_profile: {
+        Args: { p_name: string; p_avatar: string };
+        Returns: Database["public"]["Tables"]["profiles"]["Row"];
+      };
+      save_stock_product: {
+        Args: {
+          p_id: string;
+          p_name: string;
+          p_unit: string;
+          p_active: boolean;
+          p_barcode: string;
+          p_category: string;
+          p_source: string;
+        };
+        Returns: Database["public"]["Tables"]["stock_products"]["Row"];
+      };
       manage_product: {
         Args: {
           p_active: boolean;

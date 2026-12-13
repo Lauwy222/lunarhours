@@ -1,0 +1,103 @@
+.ops.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: clamp(16px, 2.4vw, 28px);
+  overflow-wrap: anywhere;
+}
+.ops h2,
+.ops h3,
+.ops p,
+.taskline p {
+  margin: 0;
+}
+.ops small,
+.taskline small {
+  display: block;
+  color: #54665e;
+  line-height: 1.55;
+}
+.opline,
+.opcheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.opline {
+  justify-content: space-between;
+}
+.opgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.opgrid label,
+.opline label {
+  min-width: 0;
+}
+.opgrid input,
+.opgrid select,
+.opline select {
+  width: 100%;
+  min-width: 0;
+}
+.opcheck input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #266c48;
+}
+.timer {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #205735;
+}
+.ops progress {
+  accent-color: #266c48;
+  width: 100%;
+}
+.taskline,
+.ops details {
+  border-top: 1px solid #e0e6df;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.taskline {
+  display: grid;
+  gap: 7px;
+}
+.taskline small.overdue {
+  color: #a53621;
+}
+.taskline summary,
+.ops summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.taskline details[open] summary,
+.ops details[open] > summary {
+  margin-bottom: 14px;
+}
+.ops .opgrid + details,
+.ops details + details {
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .opgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opline > * {
+    max-width: 100%;
+  }
+  .opgrid input,
+  .opgrid select {
+    font-size: 16px;
+  }
+  .opline button {
+    flex-grow: 1;
+  }
+}
