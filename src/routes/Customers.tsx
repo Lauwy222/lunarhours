@@ -133,6 +133,7 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
       </>
     );
   const { customer: c, vehicles, events } = data;
+  const activeCars = vehicles.filter((v) => !v.archived).length;
   const plan = "/agenda?customer=" + id;
   const current = events.find((e) => e.id === event);
   async function archive(v?: Vehicle) {
@@ -277,9 +278,11 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
                     <button onClick={() => setEdit(v)}>Bewerken</button>
                   </>
                 )}
-                <button disabled={busy} onClick={() => void archive(v)}>
-                  {v.archived ? "Herstellen" : "Archiveren"}
-                </button>
+                {(v.archived || activeCars > 1) && (
+                  <button disabled={busy} onClick={() => void archive(v)}>
+                    {v.archived ? "Herstellen" : "Archiveren"}
+                  </button>
+                )}
               </div>
             )}
           </article>

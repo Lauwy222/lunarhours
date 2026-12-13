@@ -1,8 +1,12 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-12 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
+
+13 december. PR #35 hervat vanaf fc97e76. Alleen de controle voor de laatste auto in Customers.tsx, deze notities en de hernoeming van de geteste migratie naar 20261212165117 moeten nog naar GitHub. De migratie is al geïnstalleerd. Controleer de nieuwe build en de RDW-verbinding op hrs.lunarcustoms.com na de merge.
+
+PR #35 op fc97e76 heeft groene tests op GitHub en Cloudflare. Supabase-migratie 20261212165117_vehicle_details is toegepast en de velden en afscherming zijn gecontroleerd. De laatste actieve auto kan niet worden gearchiveerd. Hernoem de lokale migratie naar de productieversie, controleer de definitieve CI en controleer de publicatie met de nieuwe RDW-toestemming in public/_headers.
 
 17.48 uur. Eerste auto en klant samen opslaan, extra auto's toevoegen, selectie per afspraak, interieur, dak en opties zijn lokaal gebouwd. Kentekenfilter met echte openbare RDW-voorbeeldrij en CORS bevestigd. npm run check slaagt met 48 tests. Vijf DOM-proeven slagen inclusief gesimuleerde kentekenwissel en twee auto's bij één klant. Controleer CI voor de nieuwe private.crm en pas vehicle_details pas na groene tests toe.
 
