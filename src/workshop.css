@@ -233,3 +233,84 @@
   width: auto;
   max-width: 100%;
 }
+.vehicle-intro {
+  border-top: 1px solid #dce3d6;
+  margin-top: 22px;
+  padding-top: 18px;
+}
+.vehicle-intro h3 {
+  margin: 0;
+}
+.rdw-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+.rdw-search label {
+  flex: 1 1 150px;
+  margin: 0;
+  min-width: 0;
+}
+.rdw-search button {
+  flex: 1 0 auto;
+  min-height: 44px;
+}
+.rdw-search input {
+  min-width: 0;
+  background: #ffde64;
+  border-left: 9px solid #244e99;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.crm-dialog .vehicle-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.vehicle-options legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.vehicle-options label {
+  margin: 0;
+  flex-direction: row;
+  align-items: center;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 8px;
+  background: #f4f6f1;
+  cursor: pointer;
+}
+.vehicle-options input {
+  width: 18px;
+  height: 18px;
+  accent-color: #193631;
+}
+.vehicle-options label:has(:checked) {
+  background: #def4bd;
+}
+.vehicle-codes summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.vehicle-spec {
+  font-size: 14px;
+}
+.vehicle-spec div {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 8px;
+  padding: 5px 0;
+}
+.vehicle-spec dt {
+  color: #536959;
+}
+.vehicle-spec dd {
+  margin: 0;
+  font-weight: 600;
+}

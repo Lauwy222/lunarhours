@@ -1,6 +1,7 @@
 import { supabase } from "./client";
 import type { Json } from "./database.types";
 import { local } from "../lib/time";
+import type { roofs, vehicleOptions } from "../lib/vehicle";
 
 export type VehicleInfo = {
   id: string;
@@ -11,6 +12,13 @@ export type VehicleInfo = {
   archived: boolean;
 };
 export type Vehicle = VehicleInfo & {
+  interior_color: string;
+  roof: keyof typeof roofs;
+  vehicle_options: (keyof typeof vehicleOptions)[];
+  body_type: string;
+  first_registration: string | null;
+  rdw_variant: string;
+  rdw_version: string;
   variant: string;
   color: string;
   vin?: string;
@@ -90,6 +98,9 @@ export function duplicateContact(c: Contact, input: Record<string, string>) {
   );
 }
 const messages: Record<string, string> = {
+  vehicle_required: "Voeg een auto toe om deze klant op te slaan.",
+  last_vehicle:
+    "Voeg eerst een andere auto toe of archiveer het hele klantdossier.",
   access_denied: "Je hebt geen toegang tot dit dossier of deze afspraak.",
   stale_record:
     "Het dossier is veranderd. Vernieuw de pagina en controleer de gegevens.",
