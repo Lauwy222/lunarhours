@@ -4,6 +4,7 @@ import { euros } from "../data/orders";
 import { Notice } from "./ui";
 
 type Contact = {
+  contactId: string;
   name: string;
   company: string;
   phone: string;
@@ -11,7 +12,19 @@ type Contact = {
   address: string;
   number: string;
 };
-type Price = { number: string; party: string; net: number; gross: number };
+export type Price = {
+  number: string;
+  party: string;
+  net: number;
+  gross: number;
+};
+export type Picked = { contactId: string; documentId: string; number: string };
+type DocumentRow = Omit<Picked, "contactId"> & {
+  reference: string;
+  date: string;
+  gross: string;
+  currency: string;
+};
 
 function onEnter(e: KeyboardEvent<HTMLInputElement>, action: () => void) {
   if (e.key === "Enter") {
@@ -32,6 +45,20 @@ async function request<T>(body: Record<string, string>) {
 }
 
 export function ContactLookup({ initial }: { initial?: string }) {
+  return (
+    <details className="mb-lookup">
+      <summary>Aanvullen vanuit Moneybird</summary>
+      <ContactSearch initial={initial} />
+    </details>
+  );
+}
+function ContactSearch({
+  initial,
+  select,
+}: {
+  initial?: string;
+  select?: (contact: Contact) => void;
+}) {
   const [query, setQuery] = useState(initial ?? ""),
     [rows, setRows] = useState<Contact[]>([]);
   const [busy, setBusy] = useState(false),
@@ -56,7 +83,7 @@ export function ContactLookup({ initial }: { initial?: string }) {
       setBusy(false);
     }
   }
-  function fill(form: HTMLFormElement | null, c: Contact) {
+  function fill(form: HTMLFormElement | null, c: Contact, replaceName = false) {
     if (!form) return;
     let count = 0;
     const skipped: string[] = [];
@@ -68,7 +95,15 @@ export function ContactLookup({ initial }: { initial?: string }) {
       "address",
     ] as const) {
       const input = form.elements.namedItem(key);
-      if (!(input instanceof HTMLInputElement) || input.value.trim() || !c[key])
+      if (!(input instanceof HTMLInputElement) || !c[key]) continue;
+      const current = input.value.trim().replace(/\s+/g, " ").toLowerCase();
+      if (
+        current &&
+        !(
+          key === "name" &&
+          (replaceName || c.name.toLowerCase().startsWith(current + " "))
+        )
+      )
         continue;
       if (c[key].length > input.maxLength) {
         skipped.push(c[key]);
@@ -89,54 +124,199 @@ export function ContactLookup({ initial }: { initial?: string }) {
     );
   }
   return (
-    <details className="mb-lookup">
-      <summary>Aanvullen vanuit Moneybird</summary>
-      <div className="ops-change">
-        <label>
-          Naam, e-mail of klantnummer
-          <input
-            type="search"
-            autoComplete="off"
-            maxLength={160}
-            value={query}
-            disabled={busy}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setRows([]);
-              setNote("");
-            }}
-            onKeyDown={(e) => onEnter(e, search)}
-          />
-        </label>
-        <button
-          type="button"
-          disabled={busy || query.trim().length < 2}
-          onClick={search}
-        >
-          {busy ? "Zoeken…" : "Zoek in Moneybird"}
-        </button>
-        <Notice error>{error}</Notice>
-        <Notice>{note}</Notice>
-        {rows.map((c, i) => (
-          <div key={i} className="taskline">
+    <div className="ops-change">
+      <label>
+        Naam, e-mail of klantnummer
+        <input
+          type="search"
+          autoComplete="off"
+          maxLength={160}
+          value={query}
+          disabled={busy}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setRows([]);
+            setNote("");
+          }}
+          onKeyDown={(e) => onEnter(e, search)}
+        />
+      </label>
+      <button
+        type="button"
+        disabled={busy || query.trim().length < 2}
+        onClick={search}
+      >
+        {busy ? "Zoeken…" : "Zoek in Moneybird"}
+      </button>
+      <Notice error>{error}</Notice>
+      <Notice>{note}</Notice>
+      {rows.map((c, i) => (
+        <div key={i} className="taskline">
+          <strong>
+            {[c.name, c.company !== c.name ? c.company : "", c.number]
+              .filter(Boolean)
+              .join(" · ")}
+          </strong>
+          <small>
+            {[c.email, c.phone, c.address].filter(Boolean).join(" · ")}
+          </small>
+          {select ? (
+            <button
+              type="button"
+              disabled={!c.contactId}
+              onClick={() => select(c)}
+            >
+              Bekijk documenten
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={(e) => fill(e.currentTarget.form, c)}
+              >
+                Vul lege velden aan en maak de naam compleet
+              </button>
+              {initial &&
+                c.name &&
+                !c.name
+                  .toLowerCase()
+                  .startsWith(initial.trim().toLowerCase() + " ") &&
+                c.name.toLowerCase() !== initial.trim().toLowerCase() && (
+                  <button
+                    type="button"
+                    onClick={(e) => fill(e.currentTarget.form, c, true)}
+                  >
+                    Gebruik de naam {c.name} en vul aan
+                  </button>
+                )}
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DocumentPicker({
+  id,
+  customer,
+  kind,
+  busy,
+  choose,
+}: {
+  id: string;
+  customer: string | null;
+  kind: string;
+  busy: boolean;
+  choose: (selection: Picked) => void;
+}) {
+  const [selected, setSelected] = useState<Contact | null>(null);
+  const [page, setPage] = useState(1),
+    [more, setMore] = useState(false);
+  const [rows, setRows] = useState<DocumentRow[]>([]);
+  const [loading, setLoading] = useState(false),
+    [error, setError] = useState("");
+  const plural = kind === "invoice" ? "facturen" : "offertes";
+  async function load(c: Contact, p: number) {
+    setSelected(c);
+    setLoading(true);
+    setError("");
+    setRows([]);
+    setMore(false);
+    setPage(p);
+    try {
+      const result = await request<{ documents: DocumentRow[]; more: boolean }>(
+        {
+          action: "documents",
+          order: id,
+          kind,
+          contactId: c.contactId,
+          page: String(p),
+        },
+      );
+      setRows(result.documents);
+      setMore(result.more);
+    } catch {
+      setError(
+        "Kan de " + plural + " niet laden. Controleer de Moneybird-toegang.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <fieldset disabled={busy || loading} className="ops-change mb-lookup">
+      <legend>Ophalen uit het klantenbestand van Moneybird</legend>
+      {!selected ? (
+        <ContactSearch
+          initial={customer ?? ""}
+          select={(c) => void load(c, 1)}
+        />
+      ) : (
+        <>
+          <div className="opline">
             <strong>
-              {[c.name, c.company !== c.name ? c.company : "", c.number]
+              {[selected.name, selected.number, selected.email]
                 .filter(Boolean)
                 .join(" · ")}
             </strong>
-            <small>
-              {[c.email, c.phone, c.address].filter(Boolean).join(" · ")}
-            </small>
-            <button
-              type="button"
-              onClick={(e) => fill(e.currentTarget.form, c)}
-            >
-              Vul lege velden aan
+            <button type="button" onClick={() => setSelected(null)}>
+              Andere klant
             </button>
           </div>
-        ))}
-      </div>
-    </details>
+          <Notice error>{error}</Notice>
+          {loading
+            ? "Documenten laden…"
+            : !error &&
+              !rows.length && <small>Geen {plural} op deze pagina.</small>}
+          {rows.map((d) => (
+            <div className="opline" key={d.documentId}>
+              <div>
+                <strong>
+                  {d.number || "Concept"}
+                  {d.reference && " · " + d.reference}
+                </strong>
+                <small>
+                  {[
+                    d.date.split("-").reverse().join("-"),
+                    d.gross &&
+                      (d.currency === "EUR"
+                        ? euros(Math.round(Number(d.gross) * 100))
+                        : d.gross + " " + d.currency),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  choose({
+                    documentId: d.documentId,
+                    contactId: selected.contactId,
+                    number: d.number,
+                  })
+                }
+              >
+                {kind === "invoice" ? "Factuur" : "Offerte"} kiezen
+              </button>
+            </div>
+          ))}
+          <div className="opline">
+            {page > 1 && (
+              <button type="button" onClick={() => load(selected, page - 1)}>
+                Vorige pagina
+              </button>
+            )}
+            {more && (
+              <button type="button" onClick={() => load(selected, page + 1)}>
+                Volgende pagina
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </fieldset>
   );
 }
 
@@ -153,8 +333,8 @@ export function PriceLookup({
   const [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
     [error, setError] = useState("");
-  async function search() {
-    if (!number.trim() || busy) return;
+  async function search(picked?: Picked) {
+    if ((!picked && !number.trim()) || busy) return;
     setBusy(true);
     setPrice(null);
     setNote("");
@@ -166,6 +346,7 @@ export function PriceLookup({
           order: id,
           kind,
           number: number.trim(),
+          ...picked,
         }),
       );
     } catch {
@@ -228,17 +409,28 @@ export function PriceLookup({
               setPrice(null);
               setNote("");
             }}
-            onKeyDown={(e) => onEnter(e, search)}
+            onKeyDown={(e) => onEnter(e, () => search())}
           />
         </label>
         <button
           type="button"
           disabled={busy || !number.trim()}
-          onClick={search}
+          onClick={() => search()}
         >
           {busy ? "Ophalen…" : "Bedrag ophalen"}
         </button>
       </div>
+      <DocumentPicker
+        key={id + kind}
+        id={id}
+        customer={customer}
+        kind={kind}
+        busy={busy}
+        choose={(selection) => {
+          setNumber(selection.number);
+          void search(selection);
+        }}
+      />
       <Notice error>{error}</Notice>
       <Notice>{note}</Notice>
       {price && (

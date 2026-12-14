@@ -1,6 +1,7 @@
 import { test, expect, vi, afterEach } from "vitest";
 import { message } from "../supabase/functions/booking-services/mail";
 import {
+  listDocuments,
   moneybird,
   searchContacts,
   summary,
@@ -144,5 +145,113 @@ test("Offertebedrag in centen met twee btw-bases, geen vreemde valuta", async ()
   });
   await expect(summary("fixture", "123", "estimate", "10")).rejects.toThrow(
     "Currency",
+  );
+});
+
+test("Import vult de achternaam alleen aan vanuit één passende contactpersoon", async () => {
+  const person = { firstname: "Sam", lastname: "van Dijk" };
+  const row = {
+    administration_id: "123",
+    id: "998877665544332211",
+    firstname: "Sam",
+    contact_people: [person],
+  };
+  vi.stubGlobal("fetch", async () =>
+    Response.json([
+      row,
+      { ...row, contact_people: [person, { ...person, lastname: "Bos" }] },
+      { ...row, lastname: "Bakker" },
+    ]),
+  );
+  const data = await searchContacts("fixture", "123", "Sam");
+  expect(data.map((c) => c.name)).toEqual([
+    "Sam van Dijk",
+    "Sam",
+    "Sam Bakker",
+  ]);
+  expect(data[0].contactId).toBe(row.id);
+});
+
+test.each(["invoice", "estimate"])(
+  "Lijst en keuze van %s blijven bij de gekozen klant",
+  async (kind) => {
+    const contactId = "998877665544332211",
+      documentId = "100000000000000125";
+    const row = {
+      administration_id: "123",
+      contact_id: contactId,
+      id: documentId,
+      [kind + "_id"]: "2026-01",
+      [kind + "_date"]: "2026-11-11",
+      total_price_incl_tax: "121.00",
+      total_price_excl_tax: "100.00",
+      currency: "EUR",
+      url: "secret",
+    };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json([
+          row,
+          { ...row, contact_id: "85" },
+          { ...row, administration_id: "234" },
+          { ...row, archived_at: "2026-12-01" },
+        ]),
+      )
+      .mockResolvedValueOnce(Response.json(row))
+      .mockResolvedValueOnce(Response.json({ ...row, contact_id: "85" }))
+      .mockResolvedValueOnce(Response.json({ ...row, id: "88" }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await listDocuments("token", "123", kind, contactId, "2");
+    const url = new URL(fetcher.mock.calls[0][0]);
+    expect(url.searchParams.get("filter")).toBe("contact_id:" + contactId);
+    expect(url.searchParams.get("page")).toBe("2");
+    expect(result.documents).toEqual([
+      {
+        number: "2026-01",
+        documentId,
+        date: "2026-11-11",
+        gross: "121.00",
+        currency: "EUR",
+        reference: "",
+      },
+    ]);
+    const pick = { contactId, documentId };
+    expect(await summary("token", "123", kind, "", pick)).toMatchObject({
+      gross: 12100,
+      net: 10000,
+    });
+    expect(fetcher.mock.calls[1][0]).toContain("/" + documentId + ".json");
+    await expect(moneybird("token", "123", kind, "", pick)).rejects.toThrow(
+      "Mismatch",
+    );
+    await expect(summary("token", "123", kind, "", pick)).rejects.toThrow(
+      "Mismatch",
+    );
+    await expect(
+      listDocuments("token", "123", kind, "1,other"),
+    ).rejects.toThrow("Input");
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  },
+);
+test("Moneybird PDF-opslag ontvangt geen token en alleen de exacte host is toegestaan", async () => {
+  const get = () =>
+    Response.json({ administration_id: "123", invoice_id: "1", id: "99" });
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(get())
+    .mockResolvedValueOnce(
+      Response.redirect("https://moneybirdstorage.com/signed"),
+    )
+    .mockResolvedValueOnce(new Response("%PDF-fixture"))
+    .mockResolvedValueOnce(get())
+    .mockResolvedValueOnce(
+      Response.redirect("https://moneybirdstorage.com.example.test/signed"),
+    );
+  vi.stubGlobal("fetch", fetcher);
+  await moneybird("test", "123", "invoice", "1");
+  expect(fetcher.mock.calls[2][1].headers).toBeUndefined();
+  await expect(moneybird("test", "123", "invoice", "1")).rejects.toThrow(
+    "Destination",
   );
 });

@@ -770,13 +770,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
         )}
       </section>
       <OrderPhotos id={job.id} admin={admin} closed={finished} />
-      {admin && (
-        <OrderDocuments
-          id={job.id}
-          number={job.number}
-          customer={job.customer}
-        />
-      )}
+      {admin && <OrderDocuments key={job.id} job={job} reload={reload} />}
       {admin && (
         <>
           <section className="panel crm-block">

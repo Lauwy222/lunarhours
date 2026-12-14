@@ -1,7 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import nodemailer from "npm:nodemailer@10.6.7";
 import { message, sender, type Delivery } from "./mail.ts";
-import { moneybird, searchContacts, summary } from "./moneybird.ts";
+import {
+  listDocuments,
+  moneybird,
+  searchContacts,
+  summary,
+} from "./moneybird.ts";
 
 const env = (key: string) => Deno.env.get(key) ?? "";
 const url = env("SUPABASE_URL"),
@@ -193,15 +198,32 @@ Deno.serve(async (req) => {
     if (!mb || !administration) return json({}, 400);
     if (d.action === "contacts")
       return json(await searchContacts(mb, administration, d.query));
-    if (!["summary", "import"].includes(d.action)) return json({}, 400);
+    if (!["documents", "summary", "import"].includes(d.action))
+      return json({}, 400);
     const { data: order, error } = await db.rpc("orders", {
       p_action: "detail",
       p_data: { id: d.order },
     });
     if (error || !order || order.id !== d.order) return json({}, 403);
+    if (d.action === "documents")
+      return json(
+        await listDocuments(mb, administration, d.kind, d.contactId, d.page),
+      );
+    const selection =
+      "contactId" in d || "documentId" in d
+        ? { contactId: d.contactId, documentId: d.documentId }
+        : undefined;
     if (d.action === "summary")
-      return json(await summary(mb, administration, d.kind, d.number));
-    const bytes = await moneybird(mb, administration, d.kind, d.number);
+      return json(
+        await summary(mb, administration, d.kind, d.number, selection),
+      );
+    const bytes = await moneybird(
+      mb,
+      administration,
+      d.kind,
+      d.number,
+      selection,
+    );
     return new Response(bytes, {
       headers: {
         ...headers,
