@@ -1,6 +1,7 @@
 // Only send fixed messages to the admin. Auth errors can contain SMTP details.
 export function invitationFailure(
   error: { status?: number; code?: string; message?: string } | null,
+  channel: "email" | "link" = "email",
 ) {
   const code = error?.code;
   if (code === "email_exists" || code === "user_already_exists")
@@ -24,10 +25,16 @@ export function invitationFailure(
       status: 400,
       message: "Controleer het e-mailadres van het teamlid.",
     };
+  if (channel === "link")
+    return {
+      status: 502,
+      message:
+        "Geen uitnodigingslink ontvangen. Controleer het teamoverzicht en probeer de link opnieuw te maken.",
+    };
   if (
     code === "email_address_not_authorized" ||
     code === "email_provider_disabled" ||
-    /sending (?:an? )?(?:invite|invitation) email|smtp|mail delivery/i.test(
+    /sending (?:an? )?(?:invite|invitation) (?:email|mail)|smtp|mail delivery|application-specific password/i.test(
       error?.message ?? "",
     )
   )
@@ -39,7 +46,7 @@ export function invitationFailure(
   return {
     status: 502,
     message:
-      "Uitnodiging niet bevestigd. Controleer het teamoverzicht en de Auth-logboeken in Supabase voordat je opnieuw probeert.",
+      "De e-mailuitnodiging is niet bevestigd. Controleer of het teamlid al in de lijst staat. Kies anders ‘Uitnodigingslink maken’ om de link zelf te delen.",
   };
 }
 

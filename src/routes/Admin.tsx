@@ -15,7 +15,7 @@ import { currentMonth, local, monthBounds } from "../lib/time";
 type AccountResponse = {
   message: string;
   link?: string;
-  accounts?: { id: string; email: string }[];
+  accounts?: { id: string; email: string; pending?: boolean }[];
 };
 async function accountsAction(
   body: Record<string, string>,
@@ -31,6 +31,9 @@ async function accountsAction(
     );
   }
   return data;
+}
+function showInvitation(el: HTMLElement | null) {
+  el?.scrollIntoView?.({ block: "nearest" });
 }
 export function Users() {
   const { profile } = useAuth();
@@ -51,19 +54,36 @@ export function Users() {
     ]);
     return { people, accounts: result.accounts ?? [] };
   }, []);
-  async function invite(e: FormEvent<HTMLFormElement>) {
+  function invite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
     const manual =
       (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") !==
       "email";
+    void submitInvite(manual, name.trim(), email.trim());
+  }
+  async function submitInvite(
+    manual: boolean,
+    recipient: string,
+    address: string,
+    renew = false,
+  ) {
+    if (busy) return;
+    const account = state.data?.accounts.find(
+      (a) => a.email.toLowerCase() === address.toLowerCase(),
+    );
+    if (account && !account.pending) {
+      setFeedback("");
+      setError(
+        "Dit e-mailadres staat al in het teamoverzicht. Controleer de status van het account.",
+      );
+      return;
+    }
     if (
-      manual &&
-      state.data?.accounts.some(
-        (a) => a.email.toLowerCase() === email.trim().toLowerCase(),
-      ) &&
+      account?.pending &&
       !window.confirm(
-        "Een openstaande uitnodigingslink voor dit adres vervangen? Dit werkt alleen als het teamlid nog nooit heeft ingelogd.",
+        "De uitnodiging voor " +
+          address +
+          " vervangen? De vorige link vervalt.",
       )
     )
       return;
@@ -75,14 +95,15 @@ export function Users() {
     try {
       const result = await accountsAction({
         action: manual ? "invite_link" : "invite",
-        name: name.trim(),
-        email: email.trim(),
+        name: recipient,
+        email: address,
       });
       setFeedback(result.message);
-      if (result.link)
-        setInvitation({ link: result.link, email: email.trim() });
-      setName("");
-      setEmail("");
+      if (result.link) setInvitation({ link: result.link, email: address });
+      if (!renew) {
+        setName("");
+        setEmail("");
+      }
       state.reload();
     } catch (e) {
       setError((e as Error).message);
@@ -166,7 +187,7 @@ export function Users() {
         </Notice>
       )}
       {invitation && (
-        <section className="panel form-panel">
+        <section className="panel form-panel" ref={showInvitation}>
           <h2>Uitnodiging voor {invitation.email}</h2>
           <p>
             Deel deze eenmalige link uitsluitend privé met dit teamlid. De link
@@ -271,55 +292,80 @@ export function Users() {
                   </tr>
                 </thead>
                 <tbody>
-                  {state.data.people.map((p) => (
-                    <tr key={p.id}>
-                      <td>{p.display_name}</td>
-                      <td>
-                        {state.data!.accounts.find((a) => a.id === p.id)
-                          ?.email ?? "—"}
-                      </td>
-                      <td>
-                        <select
-                          aria-label={`Rol van ${p.display_name}`}
-                          value={p.role}
-                          disabled={
-                            busy || p.id === profile?.id || !p.is_active
-                          }
-                          onChange={(e) =>
-                            void changeRole(
-                              p.id,
-                              p.display_name,
-                              p.role,
-                              e.target.value,
-                            )
-                          }
-                        >
-                          <option value="member">Teamlid</option>
-                          <option value="admin">Administrator</option>
-                        </select>
-                        {p.id === profile?.id && (
-                          <small>Je eigen rol staat vast.</small>
-                        )}
-                      </td>
-                      <td>
-                        <span className="tag">
-                          {p.is_active ? "Actief" : "Inactief"}
-                        </span>
-                      </td>
-                      <td>
-                        {p.role === "member" ? (
-                          <button
-                            disabled={busy}
-                            onClick={() => change(p.id, p.is_active)}
+                  {state.data.people.map((p) => {
+                    const account = state.data!.accounts.find(
+                      (a) => a.id === p.id,
+                    );
+                    return (
+                      <tr key={p.id}>
+                        <td>{p.display_name}</td>
+                        <td>{account?.email ?? "—"}</td>
+                        <td>
+                          <select
+                            aria-label={`Rol van ${p.display_name}`}
+                            value={p.role}
+                            disabled={
+                              busy || p.id === profile?.id || !p.is_active
+                            }
+                            onChange={(e) =>
+                              void changeRole(
+                                p.id,
+                                p.display_name,
+                                p.role,
+                                e.target.value,
+                              )
+                            }
                           >
-                            {p.is_active ? "Deactiveren" : "Heractiveren"}
-                          </button>
-                        ) : (
-                          "Zet eerst terug naar teamlid om te deactiveren."
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            <option value="member">Teamlid</option>
+                            <option value="admin">Administrator</option>
+                          </select>
+                          {p.id === profile?.id && (
+                            <small>Je eigen rol staat vast.</small>
+                          )}
+                        </td>
+                        <td>
+                          <span className="tag">
+                            {!p.is_active
+                              ? "Inactief"
+                              : account?.pending
+                                ? "Uitnodiging open"
+                                : "Actief"}
+                          </span>
+                        </td>
+                        <td>
+                          {p.role === "member" &&
+                            p.is_active &&
+                            account?.pending &&
+                            account.email && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void submitInvite(
+                                    true,
+                                    p.display_name,
+                                    account.email,
+                                    true,
+                                  )
+                                }
+                              >
+                                Link vernieuwen
+                              </button>
+                            )}
+                          {p.role === "member" ? (
+                            <button
+                              disabled={busy}
+                              onClick={() => change(p.id, p.is_active)}
+                            >
+                              {p.is_active ? "Deactiveren" : "Heractiveren"}
+                            </button>
+                          ) : (
+                            "Zet eerst terug naar teamlid om te deactiveren."
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

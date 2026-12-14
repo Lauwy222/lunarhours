@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
     );
 
     if (body.action === "list") {
-      const accounts: { id: string; email: string }[] = [];
+      const accounts: { id: string; email: string; pending: boolean }[] = [];
       for (let page = 1; ; page++) {
         const { data, error } = await service.auth.admin.listUsers({
           page,
@@ -103,7 +103,13 @@ Deno.serve(async (req: Request) => {
         });
         if (error) return reply(500, "Accounts laden is niet gelukt.");
         accounts.push(
-          ...data.users.map((u) => ({ id: u.id, email: u.email ?? "" })),
+          ...data.users.map((u) => ({
+            id: u.id,
+            email: u.email ?? "",
+            pending: Boolean(
+              u.invited_at && !u.email_confirmed_at && !u.last_sign_in_at,
+            ),
+          })),
         );
         if (data.users.length < 500) break;
       }
@@ -169,7 +175,10 @@ Deno.serve(async (req: Request) => {
             redirectTo: "https://hrs.lunarcustoms.com/auth/callback",
           });
       if (invitation.error || !invitation.data.user) {
-        const failure = invitationFailure(invitation.error);
+        const failure = invitationFailure(
+          invitation.error,
+          manual ? "link" : "email",
+        );
         return reply(failure.status, failure.message);
       }
       const invited = invitation.data.user;

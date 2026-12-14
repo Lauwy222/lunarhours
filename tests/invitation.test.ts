@@ -54,7 +54,15 @@ it("recognizes invalid addresses, rate limits and unconfirmed failures", () => {
   expect(invitationFailure({ code: "over_email_send_rate_limit" }).status).toBe(
     429,
   );
-  expect(invitationFailure(null).message).toContain("Auth-logboeken");
+  expect(invitationFailure(null).message).toContain("Uitnodigingslink maken");
+  expect(
+    invitationFailure({ status: 500, message: "Error sending invite mail" })
+      .message,
+  ).toContain("SMTP");
+  expect(
+    invitationFailure({ status: 500, message: "private data" }, "link").message,
+  ).toContain("Geen uitnodigingslink");
+  expect(invitationFailure(null, "link").message).not.toContain("e-mail");
   expect(
     invitationFailure({ status: 500, message: "Database error" }).message,
   ).not.toContain("SMTP");
