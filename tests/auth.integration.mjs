@@ -637,6 +637,19 @@ test("bookings, protected PDF files, reminder timing, change links and admin rev
  const due=dt=>sql(`select days from private.reminder_due('${dt}'::timestamp at time zone 'Europe/Amsterdam') where eid='${uuid(id)}'`);
  assert.equal(due("2098-03-24 09:59"),"");
  assert.equal(due("2098-03-24 10:00"),"7");assert.equal(due("2098-03-30 10:00"),"1");
+ assert.equal((await order()).events[0].customer_work,"330 sterren");
+ assert.ok((await service.rpc("mail_worker",{act:"claim",d:{proof:"wrong"}})).error);
+ // Simulate the cron hour only in this rolled-back, disposable transaction. No outbound call.
+ const simulated=sql(`begin;
+ insert into private.mail_config(endpoint,nonce_hash,expires) values('https://example.invalid',private.fingerprint('fixture'),now()+interval '1 minute');
+ alter function private.reminder_due(timestamptz) rename to real_due;
+ create function private.reminder_due(at_time timestamptz) returns table(eid uuid,days integer) language sql as
+ $$ select * from private.real_due('2098-03-24 10:00'::timestamp at time zone 'Europe/Amsterdam') where eid='${uuid(id)}' $$;
+ set local role service_role;
+ select public.mail_worker('claim','{"proof":"fixture"}')->>'work';
+ select public.mail_worker('claim','{"proof":"fixture"}')='null'::jsonb;
+ rollback;`);
+ assert.match(simulated,/330 sterren\nt\nROLLBACK/);
  const token=(randomUUID()+randomUUID()).replaceAll("-","");
  sql(`insert into private.customer_delivery(event_id,days,recipient_hash,link_hash,status) values('${uuid(id)}',7,private.fingerprint('owner@example.test'),private.fingerprint('${token}'),'sent')`);
  assert.equal(due("2098-03-24 10:00"),"");

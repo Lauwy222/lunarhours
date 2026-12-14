@@ -77,6 +77,12 @@ create function private.orders(p_action text,p_data jsonb) returns jsonb languag
 declare result jsonb; e private.agenda_events; w private.work_orders;
 begin
  result:=private.orders_before_bookings(p_action,p_data);
+ if p_action='detail' then
+   -- Enrich only the appointments already returned by the existing access filter.
+   return jsonb_set(result,'{events}',coalesce((select jsonb_agg(item||jsonb_build_object('customer_work',a.customer_work) order by pos)
+     from jsonb_array_elements(result->'events') with ordinality t(item,pos)
+     join private.agenda_events a on a.id=(item->>'id')::uuid),'[]'));
+ end if;
  if p_action='update' then
    select * into w from private.work_orders where id=(p_data->>'id')::uuid;
    select * into e from private.agenda_events where work_order_id=w.id and customer_id is not null and not cancelled for update;
@@ -146,7 +152,7 @@ create function private.reminder_due(at_time timestamptz) returns table(eid uuid
  join private.work_orders w on w.id=e.work_order_id
  cross join (values(7),(1)) d(n)
  where not e.cancelled and e.reminders and not c.archived and w.status not in ('done','cancelled')
- and e.category='customer' and btrim(c.email) ~ '^[^[:space:]@,;<>]+@[^[:space:]@,;<>]+[.][^[:space:]@,;<>]+$'
+ and e.category='customer' and btrim(c.email) ~ '^[-a-zA-Z0-9_.+]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$'
  and (e.starts at time zone 'Europe/Amsterdam')::date=(at_time at time zone 'Europe/Amsterdam')::date+d.n
  and extract(hour from at_time at time zone 'Europe/Amsterdam')=10
  and not exists(select from private.customer_delivery m where m.event_id=e.id and m.days=d.n)
