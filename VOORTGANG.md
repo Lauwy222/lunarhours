@@ -4,6 +4,12 @@ Laatst bijgewerkt: 2026-12-14 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+14 december — Teamstatus en knop Link vernieuwen live gecontroleerd op /admin/users in Admin-Cnza7tKQ.js. Alle controles op 20efec8 geslaagd. Status van het betrokken teamlid was nog open. Volgende stap alleen indien gewenst is SMTP bij Supabase Auth corrigeren en na bevestiging testen. Geen persoonsgegevens of uitnodigingslinks in dit log.
+
+PR #43 na 19 geslaagde integratietests samengevoegd naar main 20efec8. Verouderde link wordt geweigerd, nieuwe link werkt en vervalt na gebruik. manage-users v7 actief en bron exact gelijk. Nog live frontend controleren. Geen echte uitnodiging aangemaakt, vernieuwd of verzonden.
+
+PR #43 met aangepaste meldingen en status. Typecontrole van app en Edge, 66 unittests en 15 offline schermtests geslaagd, inclusief bevestigen of afbreken van link vernieuwen. Nog test van de uitnodigingsstatus in Auth en uitrol.
+
 14 december — De fout kwam van uitnodigen per e-mail met Google 534. De link lukte daarna en het teamlid bestaat éénmaal. Geen nieuwe link aangemaakt. Teamoverzicht en status aanpassen met Link vernieuwen, gerichte feedback en test op het vervallen van de oude link.
 
 14 december — Nieuwe screenshot van fout bij uitnodiging in Teambeheer. Controleer Auth-log en accountstatus zonder uitnodiging te versturen of geheimen te tonen.
