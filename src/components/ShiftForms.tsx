@@ -118,7 +118,9 @@ export function EditShift({
     const f = new FormData(e.currentTarget);
     setError("");
     try {
-      const times = slot(readTime(f, "starts"), readTime(f, "ends"));
+      const times = shift?.customer_id
+        ? { starts: shift.starts, ends: shift.ends }
+        : slot(readTime(f, "starts"), readTime(f, "ends"));
       if (!guests.length) throw new Error("Nodig minimaal één teamlid uit.");
       if (
         !field(f, "title") ||
@@ -147,6 +149,8 @@ export function EditShift({
         vehicle_id: field(f, "vehicle_id") || null,
         work_order_id: shift ? undefined : initialOrder,
         customer_brief: field(f, "customer_brief"),
+        customer_work: field(f, "customer_work"),
+        reminders: f.has("reminders"),
         notes: field(f, "notes"),
         location: field(f, "location"),
         guests,
@@ -162,7 +166,13 @@ export function EditShift({
   }
   return (
     <form className="panel form-panel shift-editor" onSubmit={save}>
-      <h2>{shift ? "Shift wijzigen" : "Nieuwe afspraak"}</h2>
+      <h2>{shift ? "Afspraak wijzigen" : "Nieuwe afspraak"}</h2>
+      {!shift && !initialOrder && category !== "private" && (
+        <p className="fine">
+          Je maakt meteen een werkorder aan. Genodigden krijgen toegang tot deze
+          werkorder en de bijbehorende foto's.
+        </p>
+      )}
       {(initialOrder || shift?.work_order_id) && (
         <p className="fine">
           Gekoppeld aan een werkorder. Houd de categorie, klant en auto gelijk.
@@ -193,7 +203,9 @@ export function EditShift({
           />
         )}
         <label>
-          Werkzaamheden
+          {category === "customer"
+            ? "Werkzaamheden · zichtbaar voor de klant"
+            : "Werkzaamheden"}
           <input
             name="title"
             required
@@ -202,18 +214,52 @@ export function EditShift({
             placeholder="Bijv. Golf 8 · sterrenhemel monteren"
           />
         </label>
-        <div className="form-row">
-          <TimeField
-            label="Begin"
-            name="starts"
-            initial={shift?.starts ?? day + "T09:00"}
-          />
-          <TimeField
-            label="Einde"
-            name="ends"
-            initial={shift?.ends ?? day + "T17:00"}
-          />
-        </div>
+        {category === "customer" && (
+          <>
+            <label>
+              Toelichting voor de klant
+              <textarea
+                name="customer_work"
+                defaultValue={shift?.customer_work}
+                rows={3}
+                maxLength={1600}
+                placeholder="Bijv. 660 sterren, 12 vallende sterren en een zwarte hemel"
+              />
+            </label>
+            <label className="opcheck">
+              <input
+                name="reminders"
+                type="checkbox"
+                defaultChecked={shift?.reminders ?? true}
+              />
+              Klant 7 dagen en 1 dag vooraf om 10.00 uur mailen
+            </label>
+            <small>
+              De klant ontvangt de werkzaamheden en de toelichting hierboven.
+              Wijzigingen komen als verzoek binnen in de agenda.
+            </small>
+          </>
+        )}
+        {shift?.customer_id ? (
+          <p className="crm-note">
+            Datum en tijd staan vast ·{" "}
+            {local(shift.starts).toFormat("dd-MM-yyyy HH:mm")} –{" "}
+            {local(shift.ends).toFormat("dd-MM-yyyy HH:mm")}
+          </p>
+        ) : (
+          <div className="form-row">
+            <TimeField
+              label="Begin"
+              name="starts"
+              initial={shift?.starts ?? day + "T09:00"}
+            />
+            <TimeField
+              label="Einde"
+              name="ends"
+              initial={shift?.ends ?? day + "T17:00"}
+            />
+          </div>
+        )}
         <label>
           Locatie
           <input

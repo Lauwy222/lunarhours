@@ -87,6 +87,12 @@ export function CustomerPicker({
       <input type="hidden" name="customer" value={selected?.name ?? legacy} />
       {selected && (
         <>
+          {!forOrder && !selected.email?.trim() && (
+            <Notice error>
+              Vul een e-mailadres in het klantdossier in om herinneringen te
+              kunnen versturen.
+            </Notice>
+          )}
           <div className="agenda-line">
             <span>
               {[selected.phone, selected.email].filter(Boolean).join(" · ")}
@@ -117,7 +123,7 @@ export function CustomerPicker({
       )}
       {!forOrder && (
         <label>
-          Afgesproken met de klant
+          Afspraken voor het team · niet in de klantmail
           <textarea
             name="customer_brief"
             rows={3}

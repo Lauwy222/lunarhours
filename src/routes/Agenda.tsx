@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AppointmentStock } from "../components/AppointmentStock";
+import { CustomerDesk, PendingChanges } from "../components/CustomerDesk";
 import { useAuth } from "../auth/AuthProvider";
 import { Empty, Loading, Notice, PageTitle, useLoad } from "../components/ui";
 import { EditShift, Respond } from "../components/ShiftForms";
@@ -39,7 +40,7 @@ function ShiftCard({
   toggle: () => void;
   edit: () => void;
   cancel: () => void;
-  refresh: () => void;
+  refresh: (message?: string) => void;
   busy: boolean;
 }) {
   const me = mine(e, uid),
@@ -107,6 +108,23 @@ function ShiftCard({
       )}
       {expanded && (
         <div className="shift-detail">
+          {e.customer_work && (
+            <div className="crm-note">
+              <strong>Toelichting voor de klant</strong>
+              <p>{e.customer_work}</p>
+            </div>
+          )}
+          {admin && e.customer_id && !e.cancelled && (
+            <CustomerDesk
+              key={e.id + ":" + e.revision}
+              event={e}
+              refresh={() =>
+                refresh(
+                  "Wijzigingsverzoek verwerkt. Geef je beslissing door aan de klant.",
+                )
+              }
+            />
+          )}
           {e.customer_brief && (
             <div className="crm-note">
               <strong>Afgesproken met de klant</strong>
@@ -142,7 +160,7 @@ function ShiftCard({
                 key={e.id + ":" + e.revision}
                 shift={e}
                 guest={me}
-                saved={refresh}
+                saved={() => refresh("Je beschikbaarheid is opgeslagen.")}
               />
             )}
           </div>
@@ -176,7 +194,7 @@ function ShiftCard({
           {admin && !e.cancelled && (
             <div className="shift-buttons shift-admin">
               <button disabled={busy} onClick={edit}>
-                Wijzigen
+                {e.customer_id ? "Werkzaamheden wijzigen" : "Wijzigen"}
               </button>
               <button disabled={busy} className="danger" onClick={cancel}>
                 Afspraak annuleren
@@ -206,7 +224,10 @@ export function Agenda() {
   const selected = params.get("shift") || "";
   const { begin, end, from, until } = period(date, view);
   const [editor, setEditor] = useState<Shift | "new" | null>(() =>
-    admin && (params.has("customer") || params.has("order")) ? "new" : null,
+    admin &&
+    (params.has("new") || params.has("customer") || params.has("order"))
+      ? "new"
+      : null,
   );
   const [busy, setBusy] = useState(false),
     [feedback, setFeedback] = useState(""),
@@ -263,7 +284,7 @@ export function Agenda() {
       !window.confirm(
         "Afspraak ‘" +
           e.title +
-          "’ annuleren? Alle genodigden zien de annulering.",
+          "' annuleren? Alle genodigden zien de annulering. Een open klantwerkorder wordt ook geannuleerd en herinneringen stoppen.",
       )
     )
       return;
@@ -315,6 +336,7 @@ export function Agenda() {
       </PageTitle>
       <Notice error>{error || state.error}</Notice>
       <Notice>{feedback}</Notice>
+      {admin && !editor && !state.loading && <PendingChanges />}
       {editor && data ? (
         <EditShift
           shift={editor === "new" ? undefined : editor}
@@ -495,9 +517,7 @@ export function Agenda() {
                               window.scrollTo(0, 0);
                             }}
                             cancel={() => cancel(e)}
-                            refresh={() =>
-                              refresh("Je beschikbaarheid is opgeslagen.")
-                            }
+                            refresh={refresh}
                           />
                         ))}
                       </section>

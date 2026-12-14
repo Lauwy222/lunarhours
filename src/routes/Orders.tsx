@@ -10,6 +10,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { PageTitle, Loading, Empty, Notice, useLoad } from "../components/ui";
 import { CustomerPicker } from "../components/CustomerPicker";
 import { OrderPhotos } from "../components/OrderPhotos";
+import { OrderDocuments } from "../components/OrderDocuments";
 import { profiles } from "../data/queries";
 import { appointmentUrl } from "../data/workshop";
 import {
@@ -64,8 +65,8 @@ function Directory({ admin }: { admin: boolean }) {
         }
       >
         {admin && (
-          <Link className="button primary" to="/orders/new">
-            + Nieuwe werkorder
+          <Link className="button primary" to="/agenda?new=1">
+            + Afspraak en werkorder
           </Link>
         )}
       </PageTitle>
@@ -266,7 +267,9 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
             </>
           )}
           <label>
-            Werkzaamheden
+            {job?.customer_id
+              ? "Werkzaamheden · zichtbaar voor de klant"
+              : "Werkzaamheden"}
             <input
               name="title"
               required
@@ -276,10 +279,10 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
             />
           </label>
           <label>
-            Omschrijving en afspraken met de klant
+            Interne afspraken en werkinstructies
             <textarea
               name="scope"
-              maxLength={4000}
+              maxLength={job?.customer_id && job.events.length ? 2000 : 4000}
               rows={4}
               defaultValue={job?.scope}
               placeholder="Wat gaan we doen? Welke details zijn belangrijk voor de montage?"
@@ -692,11 +695,13 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
       <section className="panel crm-block">
         <div className="job-title">
           <h2>Afspraken en materialen</h2>
-          {admin && !finished && (
-            <Link className="button" to={"/agenda?" + agenda}>
-              + Afspraak inplannen
-            </Link>
-          )}
+          {admin &&
+            !finished &&
+            (!job.customer_id || !job.events.some((e) => !e.cancelled)) && (
+              <Link className="button" to={"/agenda?" + agenda}>
+                + Afspraak inplannen
+              </Link>
+            )}
         </div>
         {!job.events.length && (
           <p className="muted">Geen gekoppelde afspraken zichtbaar.</p>
@@ -708,6 +713,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
                 {dateLabel(e.starts, "ccc d LLL yyyy · HH:mm")} · {e.title}
                 {e.cancelled ? " · Geannuleerd" : ""} →
               </strong>
+              {e.customer_work && <small>{e.customer_work}</small>}
             </Link>
             <p>Uitgenodigd · {e.team.join(", ")}</p>
             {e.held.length > 0 && (
@@ -762,6 +768,13 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
         )}
       </section>
       <OrderPhotos id={job.id} admin={admin} closed={finished} />
+      {admin && (
+        <OrderDocuments
+          id={job.id}
+          number={job.number}
+          customer={job.customer}
+        />
+      )}
       {admin && (
         <>
           <section className="panel crm-block">

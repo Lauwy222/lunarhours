@@ -276,12 +276,6 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
                     <Link className="button" to={plan + "&vehicle=" + v.id}>
                       Inplannen
                     </Link>
-                    <Link
-                      className="button"
-                      to={"/orders/new?customer=" + id + "&vehicle=" + v.id}
-                    >
-                      + Werkorder
-                    </Link>
                     <button onClick={() => setEdit(v)}>Bewerken</button>
                   </>
                 )}
@@ -346,8 +340,8 @@ function CustomerOrders({ id, active }: { id: string; active: boolean }) {
       <div className="agenda-line">
         <h2>Werkorders</h2>
         {active && (
-          <Link className="button" to={"/orders/new?customer=" + id}>
-            + Werkorder
+          <Link className="button" to={"/agenda?customer=" + id}>
+            + Afspraak en werkorder
           </Link>
         )}
       </div>
