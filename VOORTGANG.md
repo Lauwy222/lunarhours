@@ -4,6 +4,10 @@ Laatst bijgewerkt: 2026-12-14 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+14 december — Teamuitnodigingen en uren live. Cloudflare c06d8635 op 100%, alle drie controles op main 42b4e43 geslaagd. Live index-CknpoAqn en schermcode voor beheer, uren, invoer en agenda gecontroleerd. De echte gebruikershandelingen zijn met testaccounts in CI getest. Bij vervolg eerst git status en productieversie vergelijken. Open blijft SMTP 534. Gebruik voorlopig de persoonlijke link onder Teambeheer.
+
+14 december — PR #42 met laatste controles groen. 66 unit-, 19 database/Auth- en 14 lokale schermtests. Herstel bij opnieuw verbinden geslaagd. 6 recente succesvolle customer_desk-aanroepen. manage-users v6 uitgerold en de drie bronbestanden gecontroleerd. Main 42b4e43 heeft dezelfde bestanden. Controleer Cloudflare en live bundels. SMTP 534 blijft een aparte instelling bij Supabase Auth voor uitnodigingen en bij booking-services voor herinneringen. Geen echt account aangemaakt of uitnodiging verzonden.
+
 PR #42 eerste ronde groen, 19 integratietests inclusief eenmalig accepteren en geen gedeeltelijke groepsboeking. Aparte strikte typecontrole van manage-users vond onbekend type properties. Extra controles voor onverwachte respons toegevoegd en getest, inclusief strikte controle. Na laatste CI manage-users en frontend uitrollen.
 
 PR #42 commit 5d7c032. Lokale schermtest na aanpassen van de oude knoptekst voor mail geslaagd. Alle 13 schermtests groen inclusief kopie, overlap, invoer behouden, uitnodigingslink, sluiten en opnieuw laden. GitHub build en Workers Build geslaagd, database en Auth nog controleren vóór uitrol.
