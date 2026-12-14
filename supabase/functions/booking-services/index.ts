@@ -25,7 +25,7 @@ function mailer() {
     port: 465,
     secure: true,
     auth: {
-      user: env("LUNAR_SMTP_USER") || sender,
+      user: env("LUNAR_SMTP_USER").trim() || sender,
       pass: host === "smtp.gmail.com" ? password.replace(/\s/g, "") : password,
     },
     disableFileAccess: true,
@@ -34,6 +34,17 @@ function mailer() {
     greetingTimeout: 10000,
     socketTimeout: 15000,
   });
+}
+function smtpHint(error: unknown) {
+  const e = error as { message?: string; response?: string };
+  const server = String(e.response || e.message || "");
+  if (/application.specific|app.?password|InvalidSecondFactor/i.test(server))
+    return "app_password";
+  if (/web browser|web login|browser login|WebLoginRequired/i.test(server))
+    return "browser";
+  if (/credentials not accepted|badcredentials/i.test(server))
+    return "credentials";
+  return "unknown";
 }
 async function dispatch(proof: string, probe: boolean) {
   const db = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"), {
@@ -91,6 +102,10 @@ async function dispatch(proof: string, probe: boolean) {
           verified: false,
           code: /^E[A-Z_]{1,22}$/.test(code) ? code : "unknown",
           smtpStatus: Number(failure.responseCode) || null,
+          hint: smtpHint(failure),
+          defaultUser:
+            !env("LUNAR_SMTP_USER").trim() ||
+            env("LUNAR_SMTP_USER").trim() === sender,
           unsupported: /not implemented|not supported/i.test(reason),
           denied: /permission|forbidden/i.test(reason),
           timeout: /timeout/i.test(reason),
@@ -165,6 +180,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         return json({
           verified: false,
+          hint: smtpHint(e),
           smtpStatus:
             Number((e as { responseCode?: number }).responseCode) || null,
         });

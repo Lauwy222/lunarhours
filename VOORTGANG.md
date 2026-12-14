@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+PR #39 commit 9f992ad, diff --check schoon en alle 109 bestanden gelijk vóór deze notitie. Na aangepaste instellingen nog EAUTH 534 bij verificatie. booking-services v8 geeft uitsluitend bekende foutcategorie terug. Google vraagt app_password op standaardinlogadres. Geldige Moneybird-administratie. Geen testmail. Beheer kan via Agenda zonder verzenden de verbinding controleren.
+
 Moneybird-administratie via alleen-lezen API gecontroleerd en geldig. Geen klantdocumenten uit productie geopend. SMTP gaf EAUTH 534 bij de verificatie. Geen mail verzonden. Week- en dagmail nu in donkere Lunar-huisstijl met live voorbeeld zonder actieve links op de afspraak. Team krijgt afzonderlijke toelichting, geen interne gegevens in klantmail. Beheer kan de mailverbinding zonder verzending testen. 8 lokale offline tests opnieuw geslaagd met beide voorbeelden. Nu definitieve build en CI.
 
 Bericht gebruiker over toegevoegde instellingen en donkere Supabase-stijl verwerken. Eerste serverproef vond productie-eis voor expliciete WHERE. Opgelost via 20261214123911_mail_config_singleton, geautomatiseerde cronaanroep bereikt nu mail_worker. Nog SMTP-verificatie en Moneybird-toegang controleren via afgeschermde probe zonder verzending.

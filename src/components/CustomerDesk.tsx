@@ -32,7 +32,11 @@ export function PendingChanges() {
           ? "Verbinding met de mailserver bevestigd. Er is geen mail verzonden."
           : "Aanmelden bij de mailserver mislukt" +
               (r.smtpStatus ? " (" + r.smtpStatus + ")" : "") +
-              ". Controleer de mailbox en het appwachtwoord.",
+              (r.hint === "browser"
+                ? ". Log via je browser in bij Google en controleer de beveiligingsmeldingen."
+                : r.hint === "app_password"
+                  ? ". Google vraagt om een appwachtwoord voor de inlogmailbox."
+                  : ". Controleer de mailbox en het appwachtwoord."),
       );
     } catch (e) {
       setFailed(true);

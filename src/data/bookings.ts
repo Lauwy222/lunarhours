@@ -20,6 +20,7 @@ export async function connections() {
 export async function verifyMail() {
   const { data, error } = await supabase.functions.invoke<{
     verified: boolean;
+    hint?: string;
     smtpStatus?: number;
   }>("booking-services", { body: { action: "verify" } });
   if (error || !data)
