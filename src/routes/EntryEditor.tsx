@@ -30,31 +30,56 @@ import {
 export function EntryEditor() {
   const { id } = useParams(),
     { profile } = useAuth();
+  const [params] = useSearchParams();
+  const source = id ? null : params.get("copy");
+  const target = id || source;
   const state = useLoad(async () => {
     const people = profile!.role === "admin" ? await profiles() : [profile!];
     const jobs = await orders().catch(() => null);
-    if (!id) return { entry: null, people, jobs };
+    if (!target) return { entry: null, people, jobs };
     const { data, error } = await supabase
       .from("time_entries")
       .select("*")
-      .eq("id", id)
+      .eq("id", target)
       .single();
     if (error) throw error;
     return { entry: data, people, jobs };
-  }, [id, profile!.id, profile!.role]);
+  }, [target, profile!.id, profile!.role]);
   return (
     <>
       <PageTitle
-        title={id ? "Werkmoment wijzigen" : "Werkmoment toevoegen"}
+        title={
+          id
+            ? "Werkmoment wijzigen"
+            : source
+              ? "Werkmoment kopiëren"
+              : "Werkmoment toevoegen"
+        }
         description="Leg vast wanneer je werkte en wat je hebt gedaan."
       />
-      <Notice error>{state.error}</Notice>
+      {state.error && (
+        <Notice error>
+          Gegevens voor dit werkmoment konden niet worden geladen.{" "}
+          <button type="button" onClick={state.reload}>
+            Opnieuw laden
+          </button>
+          {source && <Link to="/entries/new">Leeg beginnen</Link>}
+        </Notice>
+      )}
+      {!target && profile?.role === "admin" && (
+        <p>
+          <Link className="table-link" to="/admin/entries">
+            Kopiëren uit de uren van een teamlid
+          </Link>
+        </p>
+      )}
       {state.loading ? (
         <Loading />
       ) : (
         state.data && (
           <EntryForm
-            key={id ?? "new"}
+            key={id ?? "new" + source}
+            copying={Boolean(source)}
             entry={state.data.entry}
             people={state.data.people}
             jobs={state.data.jobs}
@@ -66,10 +91,12 @@ export function EntryEditor() {
 }
 function EntryForm({
   entry,
+  copying,
   people,
   jobs,
 }: {
   entry: Entry | null;
+  copying: boolean;
   people: Profile[];
   jobs: OrderRow[] | null;
 }) {
@@ -79,10 +106,20 @@ function EntryForm({
   const preset = !entry
     ? jobs?.find((j) => j.id === params.get("order") && !closed(j.status))
     : null;
+  const unavailable =
+    copying &&
+    entry?.work_order_id &&
+    !jobs?.some((j) => j.id === entry.work_order_id && !closed(j.status));
   const [orderId, setOrderId] = useState(
-    entry?.work_order_id ?? preset?.id ?? "",
+    unavailable ? "" : (entry?.work_order_id ?? preset?.id ?? ""),
   );
-  const [user, setUser] = useState(entry?.user_id ?? profile!.id);
+  const editing = entry && !copying;
+  const admin = profile!.role === "admin";
+  const active = people.filter((p) => p.is_active);
+  const user = editing ? entry.user_id : profile!.id;
+  const [selected, setSelected] = useState<string[]>(
+    admin && copying ? [] : [user],
+  );
   const [date, setDate] = useState(
     entry ? local(entry.started_at).toISODate()! : today(),
   );
@@ -114,7 +151,7 @@ function EntryForm({
     [description, setDescription] = useState(
       entry?.description ?? preset?.title ?? "",
     ),
-    [notes, setNotes] = useState(entry?.notes ?? "");
+    [notes, setNotes] = useState(copying ? "" : (entry?.notes ?? ""));
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const startOptions = localOptions(date, start),
@@ -135,6 +172,7 @@ function EntryForm({
   }
   async function save(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError("");
     let times;
     try {
@@ -148,6 +186,12 @@ function EntryForm({
       );
       if (!description.trim() || !category)
         throw new Error("Vul de werkzaamheden in en kies een categorie.");
+      if (
+        !editing &&
+        (!selected.length ||
+          selected.some((id) => !active.some((p) => p.id === id)))
+      )
+        throw new Error("Kies ten minste één actief teamlid.");
     } catch (e) {
       setError((e as Error).message);
       return;
@@ -162,7 +206,7 @@ function EntryForm({
       customer_reference:
         category === "customer" ? reference.trim() || null : null,
     };
-    const result = entry
+    const result = editing
       ? await supabase
           .from("time_entries")
           .update(fields)
@@ -171,17 +215,31 @@ function EntryForm({
           .single()
       : await supabase
           .from("time_entries")
-          .insert({ ...fields, user_id: user })
-          .select("id")
-          .single();
+          .insert(selected.map((user_id) => ({ ...fields, user_id })))
+          .select("id");
     if (result.error) {
-      setError(friendlyError(result.error));
+      if (result.error.code === "23P01" && !editing) {
+        const overlap = await supabase
+          .from("time_entries")
+          .select("user_id")
+          .in("user_id", selected)
+          .lt("started_at", times.ended_at)
+          .gt("ended_at", times.started_at);
+        const names = active
+          .filter((p) => overlap.data?.some((row) => row.user_id === p.id))
+          .map((p) => p.display_name);
+        setError(
+          "Niets opgeslagen. Deze uren overlappen een bestaande registratie" +
+            (names.length ? " van " + names.join(", ") : "") +
+            ". Pas de tijden of selectie aan.",
+        );
+      } else setError(friendlyError(result.error));
       setBusy(false);
     } else
       navigate(
         orderId
           ? "/orders/" + orderId
-          : profile!.id === user
+          : selected.length === 1 && selected[0] === profile!.id
             ? "/"
             : "/admin/entries",
       );
@@ -189,6 +247,7 @@ function EntryForm({
   async function remove() {
     if (
       !entry ||
+      copying ||
       !window.confirm(
         "Dit werkmoment verwijderen? Het blijft zichtbaar in de wijzigingshistorie.",
       )
@@ -211,23 +270,62 @@ function EntryForm({
     <div className="editor-layout">
       <form className="panel form-panel" onSubmit={save}>
         <h2>De registratie</h2>
-        {profile!.role === "admin" && (
-          <label>
-            Teamlid
-            <select
-              value={user}
-              disabled={Boolean(entry)}
-              onChange={(e) => setUser(e.target.value)}
-            >
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name}
-                  {!p.is_active ? " (inactief)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+        {copying && entry && (
+          <Notice>
+            Overgenomen van{" "}
+            {people.find((p) => p.id === entry.user_id)?.display_name ??
+              "een teamlid"}
+            . Het origineel blijft staan. Opmerkingen worden niet gekopieerd.
+            {unavailable &&
+              " De eerdere werkorder is gesloten of niet beschikbaar. Kies zo nodig een andere."}
+          </Notice>
         )}
+        {admin &&
+          (editing ? (
+            <p>Teamlid · {people.find((p) => p.id === user)?.display_name}</p>
+          ) : (
+            <fieldset className="entry-people" disabled={busy}>
+              <legend>Teamleden · {selected.length} geselecteerd</legend>
+              <div className="opline">
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setSelected(active.map((p) => p.id))}
+                >
+                  Iedereen
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setSelected([])}
+                >
+                  Selectie wissen
+                </button>
+              </div>
+              {active.map((p) => (
+                <label key={p.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(p.id)}
+                    onChange={(e) => {
+                      setSelected(
+                        e.target.checked
+                          ? [...selected, p.id]
+                          : selected.filter((id) => id !== p.id),
+                      );
+                      setError("");
+                    }}
+                  />
+                  {p.display_name}
+                  {p.id === profile!.id ? " (ik)" : ""}
+                </label>
+              ))}
+              <small>
+                Elk geselecteerd teamlid krijgt de volledige tijd. Bij overlap
+                wordt niemand geboekt.
+              </small>
+            </fieldset>
+          ))}
         <label>
           Datum
           <input
@@ -373,7 +471,8 @@ function EntryForm({
               {jobs
                 .filter(
                   (j) =>
-                    (!closed(j.status) || j.id === entry?.work_order_id) &&
+                    (!closed(j.status) ||
+                      (editing && j.id === entry.work_order_id)) &&
                     Boolean(j.customer_id) === (category === "customer"),
                 )
                 .map((j) => (
@@ -419,12 +518,16 @@ function EntryForm({
         <Notice error>{error}</Notice>
         <div className="form-actions">
           <button className="primary" disabled={busy}>
-            {busy ? "Bezig…" : "Werkmoment opslaan"}
+            {busy
+              ? "Bezig…"
+              : selected.length > 1
+                ? "Opslaan voor " + selected.length + " teamleden"
+                : "Werkmoment opslaan"}
           </button>
           <Link className="button" to="/">
             Annuleren
           </Link>
-          {entry && (
+          {editing && (
             <button
               type="button"
               className="danger"

@@ -34,11 +34,33 @@ export function invitationFailure(
     return {
       status: 502,
       message:
-        "De mailserver kon de uitnodiging niet versturen. Controleer in Supabase de SMTP-instellingen en bij Gmail het app-wachtwoord.",
+        "De mailserver kon de uitnodiging niet versturen. Kies ‘Uitnodigingslink maken’ of controleer de SMTP-instellingen van Supabase.",
     };
   return {
     status: 502,
     message:
       "Uitnodiging niet bevestigd. Controleer het teamoverzicht en de Auth-logboeken in Supabase voordat je opnieuw probeert.",
   };
+}
+
+// Only an unclaimed invitation can be shared. Never issue a recovery or login
+// link for an existing account through the team management screen.
+export function invitationUrl(
+  email: string,
+  user: {
+    email?: string;
+    email_confirmed_at?: string;
+    last_sign_in_at?: string;
+  },
+  properties?: { verification_type: string; hashed_token: string },
+) {
+  if (
+    user.email?.toLowerCase() !== email ||
+    user.email_confirmed_at ||
+    user.last_sign_in_at ||
+    properties?.verification_type !== "invite" ||
+    !/^[a-zA-Z0-9_-]{32,160}$/.test(properties.hashed_token)
+  )
+    return null;
+  return "https://hrs.lunarcustoms.com/uitnodiging#" + properties.hashed_token;
 }

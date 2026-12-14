@@ -89,6 +89,9 @@ export function EntryTable({
                 {duration(minutes(e.started_at, e.ended_at))}
               </td>
               <td>
+                <Link className="table-link" to={`/entries/new?copy=${e.id}`}>
+                  Kopiëren
+                </Link>{" "}
                 <Link className="table-link" to={`/entries/${e.id}/edit`}>
                   Wijzigen ↗
                 </Link>

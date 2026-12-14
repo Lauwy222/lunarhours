@@ -51,5 +51,9 @@ export function friendlyError(error: unknown): string {
     return "Geen toegang. Controleer je account en eventuele tweestapsverificatie.";
   if (e?.code === "23514")
     return "Controleer je invoer: datum, tijd, categorie en aantallen moeten geldig zijn.";
-  return "Dit is niet gelukt. Controleer je verbinding en probeer het opnieuw. Je invoer blijft staan.";
+  if (e?.code === "PGRST116") return "Dit onderdeel is niet gevonden of je hebt geen toegang.";
+  if (e?.code === "PGRST301" || e?.code === "PGRST303") return "Je sessie is verlopen. Log opnieuw in.";
+  if (e?.message && /failed to fetch|networkerror|load failed|network request failed/i.test(e.message))
+    return "Het portaal kon de server niet bereiken. Controleer je verbinding.";
+  return "De actie kon niet worden bevestigd. Controleer het overzicht voordat je het opnieuw probeert.";
 }
