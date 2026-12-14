@@ -4,6 +4,10 @@ Laatst bijgewerkt: 2026-12-14 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+PR #42 eerste ronde groen, 19 integratietests inclusief eenmalig accepteren en geen gedeeltelijke groepsboeking. Aparte strikte typecontrole van manage-users vond onbekend type properties. Extra controles voor onverwachte respons toegevoegd en getest, inclusief strikte controle. Na laatste CI manage-users en frontend uitrollen.
+
+PR #42 commit 5d7c032. Lokale schermtest na aanpassen van de oude knoptekst voor mail geslaagd. Alle 13 schermtests groen inclusief kopie, overlap, invoer behouden, uitnodigingslink, sluiten en opnieuw laden. GitHub build en Workers Build geslaagd, database en Auth nog controleren vóór uitrol.
+
 14 december — Teambeheer via uitnodigingslink, uren kopiëren en meerdere actieve teamleden selecteren ingebouwd. Bij overlap wordt alles teruggedraaid. Geen opmerkingen kopiëren. Sluitbare foutmeldingen en na verbindingsherstel mislukte leesacties opnieuw laden. 66 lokale tests groen en typecheck en lint geslaagd. Test echte Auth-uitnodiging en groepstransactie in afzonderlijke CI-database vóór uitrol.
 
 PR #41 samengevoegd na drie groene controles, 11 lokale schermtests inclusief herstel bij opnieuw laden geslaagd. Supabase Auth gaf tweemaal Google 534 bij invite. Bouw een aparte eenmalige uitnodiging zonder verzending voor nieuwe teamleden, uitsluiten bestaande accounts. Uren kopiëren via het bestaande leesbeleid en invoer voor meerdere teamleden via één transactie.

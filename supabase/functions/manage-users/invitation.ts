@@ -52,13 +52,18 @@ export function invitationUrl(
     email_confirmed_at?: string;
     last_sign_in_at?: string;
   },
-  properties?: { verification_type: string; hashed_token: string },
+  properties?: unknown,
 ) {
   if (
     user.email?.toLowerCase() !== email ||
     user.email_confirmed_at ||
     user.last_sign_in_at ||
-    properties?.verification_type !== "invite" ||
+    !properties ||
+    typeof properties !== "object" ||
+    !("verification_type" in properties) ||
+    properties.verification_type !== "invite" ||
+    !("hashed_token" in properties) ||
+    typeof properties.hashed_token !== "string" ||
     !/^[a-zA-Z0-9_-]{32,160}$/.test(properties.hashed_token)
   )
     return null;

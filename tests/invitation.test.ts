@@ -8,6 +8,12 @@ it("only creates private invitation links for the intended unclaimed account", (
   const email = "example@example.test",
     token = "a".repeat(56);
   const props = { verification_type: "invite", hashed_token: token };
+  expect(
+    invitationUrl(email, { email }, { verification_type: "invite" }),
+  ).toBeNull();
+  expect(
+    invitationUrl(email, { email }, { ...props, hashed_token: [token] }),
+  ).toBeNull();
   expect(invitationUrl(email, { email }, props)).toBe(
     "https://hrs.lunarcustoms.com/uitnodiging#" + token,
   );
