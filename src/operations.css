@@ -158,3 +158,23 @@
 .mb-lookup .taskline {
   margin-top: 12px;
 }
+.mb-lookup legend {
+  color: #254c39;
+  font-weight: 600;
+  max-width: 100%;
+}
+.mb-lookup .ops-change label,
+.ops-change label:has(select) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.mb-lookup input,
+.ops-change select {
+  min-width: 0;
+  width: 100%;
+}
+.mb-lookup .opline + .opline {
+  border-top: 1px solid #dfe4d6;
+  padding-top: 12px;
+}

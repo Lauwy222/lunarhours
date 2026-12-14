@@ -1,8 +1,22 @@
 # LUNARHRS - voortgang en overdracht
 
-Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
+Laatst bijgewerkt: 2026-12-14 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
+
+14 december — booking-services v12 actief zonder tijdelijke diagnose. Volledige naam aanvullen, zoeken op klant en ophalen van offerte/factuur met ID en verkoopprijs nu lokaal in Moneybird.tsx, OrderDocuments.tsx en Orders.tsx. Geen btw-instelling betekent standaard exclusief btw, keuze aanpasbaar. 65 unittests, typecontrole en ESLint geslaagd. Volgende stap is schermtests, CI en uitrol van de frontend.
+
+Moneybird controle geslaagd. Voorbeeldfactuur stond in de lijst, naam was volledig, prijs leesbaar en PDF werd geblokkeerd op het exacte domein moneybirdstorage.com. Na toevoegen van dat domein is de PDF met succes opgehaald zonder doorsturen van tokens, zonder opslaan of mail. Tijdelijke interne diagnose verwijderen bij reguliere uitrol. Werkorder bijwerken via versiecontrole.
+
+Aanvulling 14 december. Schermafbeeldingen tonen fout bij Moneybird-factuur ophalen. Controleer de opgegeven factuur alleen-lezen via serverdiagnose, met alleen technische signalen terug. Verkoopprijs bij koppelen aanvullen op basis van btw-instelling. Materiaalkosten zijn geen verkoopregels. Bestaande prijs alleen na keuze vervangen. Nog geen klant- of orderdata gewijzigd.
+
+14 december — Nieuwe opdracht. Volledige klantnaam bij import, inclusief vooringevulde voornaam, en offerte of factuur per Moneybird-klant kiezen in de werkorder. In src/components/Moneybird.tsx sloeg de import elk gevuld naamveld over. Plan is klantkeuze bij documenten en verkoopprijs, met controle van contact en administratie bij ophalen, handmatig nummer als terugval. Geen bestaande klantgegevens automatisch wijzigen.
+
+14 december 2026 — De gebruiker bevestigt contact@lunarcustoms.com als daadwerkelijke inlogmailbox. Geen wijziging van LUNAR_SMTP_USER nodig. Bestaande controle opnieuw uitgelezen, defaultUser=true, EAUTH 534 app_password, geen verzending. supabase/functions/booking-services/index.ts verwijdert al spaties voor Gmail. Volgende stap is bevestigen welk soort wachtwoord in LUNAR_SMTP_PASSWORD staat en na een wijziging in Agenda de verbinding testen. Geen nieuwe inlogpoging gedaan.
+
+14 december 2026 — Klantafspraken, werkorders en aanvullen vanuit Moneybird zijn live. PR #39 is samengevoegd op main (20109d3). Cloudflare levert lunarhours versie b1567d35 op 100% van het productieverkeer. Supabase booking-services v9 is actief. GitHub Actions 49290232454 geslaagd, inclusief 17 databasetests. Voor de merge slaagden ook 61 unit- en 9 offline schermtests. Eén toekomstige klantafspraak is gekoppeld aan een werkorder. De klant heeft nog geen e-mailadres. Geen mails verstuurd.
+
+Geblokkeerd — Google SMTP 534 vraagt een appwachtwoord voor het juiste inlogaccount. Na bevestiging van nieuwe instellingen eerst in Agenda de mailverbinding zonder verzending testen. Klantmail via Klanten uit Moneybird aanvullen en controleren vóór opslaan. Moneybird-administratie is geverifieerd. Open controles zijn een ingelogde productietest en een echte documentimport. De laatste browsercontrole kon niet worden uitgevoerd doordat de werkomgeving wegviel. Geen lokale processen veronderstellen. Controleer git status en git fetch origin en werk verder vanaf main. Zie supabase/functions/booking-services en VOORTGANG.md. Deze overdracht staat op codex/klantafspraken-documenten na de merge.
 
 Aanvullende opdracht 14 december. Aanvullen vanuit Moneybird, alleen lezen na MFA. Klant zoeken via naam, mail of nummer en lege velden invullen. Op werkorder bedrag incl. of excl. btw overnemen met handmatige controle en aparte opslag. Geen automatische overschrijving of bijwerking van klantgegevens in productie.
 
