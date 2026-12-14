@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { VehicleFields } from "./VehicleFields";
+import { ContactLookup } from "./Moneybird";
 import { Notice } from "./ui";
 import {
   duplicateContact,
@@ -123,6 +124,9 @@ export function CustomerEditor(props: Props) {
         <fieldset disabled={busy}>
           {!car && (
             <>
+              <ContactLookup
+                initial={props.record?.name ?? props.initialName}
+              />
               <div className="crm-fields">
                 <label>
                   Klantnaam

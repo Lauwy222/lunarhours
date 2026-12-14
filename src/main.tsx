@@ -12,6 +12,7 @@ import "./operations.css";
 const Finance = lazy(() => import("./routes/Finance"));
 const Purchasing = lazy(() => import("./routes/Purchasing"));
 const Tasks = lazy(() => import("./routes/Tasks"));
+const CustomerChange = lazy(() => import("./routes/CustomerChange"));
 
 const Hours = lazy(() =>
   import("./routes/Hours").then((m) => ({ default: m.Hours })),
@@ -62,6 +63,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <Suspense fallback={<Loading />}>
             <Routes>
+              <Route path="/afspraak" element={<CustomerChange />} />
               <Route path="/login" element={<Login />} />
               <Route path="/auth/callback" element={<Callback />} />
               <Route path="/reset-password" element={<ResetPassword />} />

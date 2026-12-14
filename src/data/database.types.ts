@@ -343,6 +343,11 @@ export type Database = {
     Functions: {
       orders: { Args: { p_action: string; p_data: Json }; Returns: Json };
       operations: { Args: { p_action: string; p_data: Json }; Returns: Json };
+      customer_desk: { Args: { act: string; d: Json }; Returns: Json };
+      customer_link: {
+        Args: { p_token: string; p_message: string | null };
+        Returns: Json;
+      };
       crm: { Args: { p_action: string; p_data: Json }; Returns: Json };
       workshop: { Args: { p_action: string; p_data: Json }; Returns: Json };
       agenda_read: { Args: { p_from: string; p_until: string }; Returns: Json };

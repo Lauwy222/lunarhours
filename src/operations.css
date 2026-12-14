@@ -101,3 +101,60 @@
     flex-grow: 1;
   }
 }
+
+.ops-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.ops-change p,
+.crm-note p {
+  white-space: pre-line;
+}
+.ops-change textarea,
+.ops input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .auth-card:has(.ops) {
+    padding: 4px;
+    margin: 12px auto;
+    border: 0;
+    background: transparent;
+  }
+}
+
+.reminder-preview {
+  border: 0;
+  border-radius: 12px;
+  width: 100%;
+  height: min(820px, 75vh);
+  background: #101014;
+}
+.ops-change button[aria-pressed="true"] {
+  background: #132725;
+  color: white;
+}
+
+.mb-lookup {
+  min-width: 0;
+  border: 1px solid #dfe4d6;
+  background: #f6f8f4;
+  border-radius: 10px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.mb-lookup summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #254c39;
+}
+.mb-lookup[open] summary {
+  margin-bottom: 14px;
+}
+.mb-lookup .taskline {
+  margin-top: 12px;
+}

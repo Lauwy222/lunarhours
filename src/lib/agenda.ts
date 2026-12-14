@@ -21,6 +21,8 @@ export type Shift = {
   work_order_id?: string | null;
   vehicle?: string | null;
   customer_brief?: string;
+  customer_work?: string;
+  reminders?: boolean;
   location: string;
   notes: string;
   category: Category;
