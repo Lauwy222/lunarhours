@@ -663,13 +663,17 @@ test("bookings, protected PDF files, reminder timing, change links and admin rev
  assert.equal((await read()).title,"Sterrenhemel");
  const desk=(client,act,d={id})=>client.rpc("customer_desk",{act,d});
  for(const c of [a,adminAal1,anon]){
+  assert.ok((await desk(c,"pending",{})).error);
   assert.ok((await desk(c,"detail")).error);
   assert.ok((await c.rpc("mail_worker",{act:"claim",d:{}})).error);
  }
+ const pendingForEvent=async()=>ok(await desk(admin,"pending",{})).filter(row=>row.id===id);
+ assert.deepEqual((await pendingForEvent()).map(row=>row.title),["Sterrenhemel"]);
  const requests=ok(await desk(admin,"detail")).requests;
  assert.equal(requests.length,1);
  const approval={request:requests[0].id,id,title:"660 sterren",work:"Inclusief modules",revision:2};
  ok(await desk(admin,"accept",approval));
+ assert.deepEqual(await pendingForEvent(),[]);
  assert.ok((await desk(admin,"accept",approval)).error);
  assert.equal((await order()).title,"660 sterren");
  assert.equal((await read()).guests[0].status,"yes");

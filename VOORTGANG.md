@@ -4,6 +4,16 @@ Laatst bijgewerkt: 2026-12-14 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+14 december — De fout kwam van /rest/v1/rpc/customer_desk bij pending. Identiek aan de lokale bron voor aanpassing. Alleen de dubbelzinnige SQL-alias vervangen. Productiemigratie 20261214131339_customer_desk_pending_alias toegepast. src/components/CustomerDesk.tsx geeft een gerichte melding met Opnieuw laden. tests/auth.integration.mjs controleert toegang en verzoek voor en na goedkeuring. Nu volledige CI en uitrol.
+
+14 december — Gebruiker meldt blijvende algemene verbindingsfout. In de recente databasefouten staat herhaaldelijk een dubbelzinnige kolomverwijzing e.customer_id. Onderzoek welke functie en welk scherm dit betreft, herstel en test zonder wijzigingen aan echte klantgegevens.
+
+14 december 2026 — Afgerond en live. #40 main 73676ee, GitHub 49293471754 groen en Cloudflare daed91a4 op 100%. Productiepagina /orders leverde de nieuwe teksten in Orders en CustomerEditor. Ingelogd opslaan met echte klantgegevens niet uitgevoerd, dat pad is met testdata gevalideerd. Voor de voorbeeldorder is de btw-basis nog leeg, standaard netto met keuze bruto. Geen bestaande klantnaam of prijs gewijzigd. Volgende stap bij melding over mail blijft appwachtwoord bevestigen en zonder verzending testen. Lokale git main loopt achter op GitHub, wijzigingen behouden. Gebruik git status en vergelijk met main voor vervolgwerk.
+
+PR #40 na 17 geslaagde database- en auth-tests en geslaagde Cloudflare-controle samengevoegd naar main 73676ee. Reguliere productiecontrole volgt. Controleer op de werkorder de knop Bekijk documenten en Koppel en sla verkoopprijs op. Geen automatische overschrijving in bestaande dossiers.
+
+PR #40 op 8a5b43d. 10 offline schermtests geslaagd, inclusief gedeeltelijke naam, btw-instelling, controle van een bestaande prijs, behoud van materiaal en werkomschrijving. Productie v12 van booking-services bevat exact de drie bronbestanden. 0 documenten op de voorbeeldorder na de leesproef. GitHub check geslaagd, database en Workers Build nog bezig.
+
 14 december — booking-services v12 actief zonder tijdelijke diagnose. Volledige naam aanvullen, zoeken op klant en ophalen van offerte/factuur met ID en verkoopprijs nu lokaal in Moneybird.tsx, OrderDocuments.tsx en Orders.tsx. Geen btw-instelling betekent standaard exclusief btw, keuze aanpasbaar. 65 unittests, typecontrole en ESLint geslaagd. Volgende stap is schermtests, CI en uitrol van de frontend.
 
 Moneybird controle geslaagd. Voorbeeldfactuur stond in de lijst, naam was volledig, prijs leesbaar en PDF werd geblokkeerd op het exacte domein moneybirdstorage.com. Na toevoegen van dat domein is de PDF met succes opgehaald zonder doorsturen van tokens, zonder opslaan of mail. Tijdelijke interne diagnose verwijderen bij reguliere uitrol. Werkorder bijwerken via versiecontrole.
