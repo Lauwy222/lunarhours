@@ -473,7 +473,11 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   const hold=pair[results.findIndex(r=>!r.error)];
   const project={title:"Folie",scope:"Test",status:"working",owner_id:aid,customer_id,vehicle_id,planned_minutes:60};
   const orders=(p_action,p_data)=>admin.rpc("orders",{p_action,p_data});
-  const job=ok(await orders("create",{...project,event_id:hold.event_id}));
+  const calendar=ok(await admin.rpc("agenda_read",{p_from:"2098-01-21T00:00:00Z",p_until:"2098-01-22T00:00:00Z"})).events;
+  const job=calendar.find(row=>row.id===hold.event_id).work_order_id;
+  assert.ok(job);
+  assert.equal(new Set(calendar.map(row=>row.work_order_id)).size,2);
+  assert.ok((await orders("create",{...project,event_id:hold.event_id})).error);
   assert.equal(ok(await orders("detail",{id:job})).events[0].held[0].qty,80);
   assert.ok((await orders("link",{id:job,revision:1,event_id:hold.event_id})).error);
   assert.equal((await orders("update",{...project,id:job,status:"done",revision:1})).error.message,"outstanding_holds");
@@ -493,6 +497,7 @@ test("customer records, linked vehicles, reservations, actual usage and reversal
   ok(await stock("reserve",hold));
   ok(await act("cancel",{id:hold.event_id,revision:1}));
   assert.equal(ok(await stock("detail",hold)).items.find(i=>i.id===material.id).free,100);
+  assert.equal(ok(await orders("detail",{id:job})).status,"cancelled");
   assert.ok((await stock("reserve",hold)).error);
 });
 test("work orders isolate costs, hours, tasks, private photos and linked appointments",async()=>{
@@ -602,6 +607,63 @@ test("supplier, minimum, private pricing and assignment with revocation",async()
  ok(await jobs(admin,"assign",{...task,revision:3,index:0,assignee:aid}));
  assert.ok((await jobs(b,"detail",{id})).error);
  assert.equal(ok(await jobs(a,"tasks")).find(t=>t.id===id).done,true);
+});
+
+test("bookings, protected PDF files, reminder timing, change links and admin review",async()=>{
+ const anon=createClient(url,key,options);
+ const customer={name:"Mailtest",company:"",email:"owner@example.test",phone:"",address:"",notes:"intern"};
+ const vehicle={make:"Mazda",model:"3",variant:"GT",year:2019,plate:"MX-11-ZZ",vin:"",color:"red",notes:"",roof:"solid",interior_color:"",vehicle_options:[],first_registration:"",body_type:"",rdw_variant:"",rdw_version:""};
+ const crm=(p_action,p_data)=>admin.rpc("crm",{p_action,p_data});
+ const customer_id=ok(await crm("save_customer",{...customer,vehicle}));
+ const vehicle_id=ok(await crm("detail",{customer_id})).vehicles[0].id;
+ const id=randomUUID(),event={id,title:"Sterren",customer_id,vehicle_id,category:"customer",customer_brief:"intern",customer_work:"330 sterren",notes:"Privé",location:"Werkplaats",guests:[aid],starts:"2098-03-31T09:00:00Z",ends:"2098-03-31T13:00:00Z"};
+ const act=(p_action,p_data)=>admin.rpc("agenda_action",{p_action,p_data});
+ const read=async()=>ok(await admin.rpc("agenda_read",{p_from:"2098-03-31T00:00:00Z",p_until:"2098-04-01T00:00:00Z"})).events[0];
+ ok(await act("create",event));
+ const job=(await read()).work_order_id;
+ const order=async()=>ok(await jobs(admin,"detail",{id:job}));
+ assert.equal((await order()).planned_minutes,240);
+ assert.equal((await act("edit",{...event,revision:1,ends:"2098-03-31T14:00:00Z"})).error.message,"fixed_booking");
+ ok(await a.rpc("agenda_action",{p_action:"respond",p_data:{id,revision:1,status:"yes",available_from:event.starts,available_to:event.ends}}));
+ ok(await act("edit",{...event,revision:1,title:"Sterrenhemel"}));
+ assert.equal((await order()).title,"Sterrenhemel");
+ assert.equal((await read()).guests[0].status,"yes");
+ const pdf=job+"/invoice/INV-2026.pdf",file=new Blob(["%PDF-1.4 test"],{type:"application/pdf"});
+ for(const client of [anon,a,adminAal1])assert.ok((await client.storage.from("order-pdfs").upload(pdf,file)).error);
+ ok(await admin.storage.from("order-pdfs").upload(pdf,file));
+ assert.ok((await admin.storage.from("order-pdfs").upload(pdf,file,{upsert:true})).error);
+ for(const client of [anon,a,adminAal1])assert.ok((await client.storage.from("order-pdfs").download(pdf)).error);
+ assert.equal((await ok(await admin.storage.from("order-pdfs").download(pdf)).text()),"%PDF-1.4 test");
+ const due=dt=>sql(`select days from private.reminder_due('${dt}'::timestamp at time zone 'Europe/Amsterdam') where eid='${uuid(id)}'`);
+ assert.equal(due("2098-03-24 09:59"),"");
+ assert.equal(due("2098-03-24 10:00"),"7");assert.equal(due("2098-03-30 10:00"),"1");
+ const token=(randomUUID()+randomUUID()).replaceAll("-","");
+ sql(`insert into private.customer_delivery(event_id,days,recipient_hash,link_hash,status) values('${uuid(id)}',7,private.fingerprint('owner@example.test'),private.fingerprint('${token}'),'sent')`);
+ assert.equal(due("2098-03-24 10:00"),"");
+ const link=(p_message=null,p_token=token)=>anon.rpc("customer_link",{p_token,p_message});
+ assert.ok((await link(null,"0".repeat(64))).error);
+ const customerView=ok(await link());
+ assert.deepEqual(Object.keys(customerView).sort(),["starts","submitted","title","work"]);
+ assert.equal(customerView.work,event.customer_work);
+ assert.equal(ok(await link("Graag 660 sterren")).submitted,true);
+ ok(await link("Duplicate"));
+ assert.equal((await read()).title,"Sterrenhemel");
+ const desk=(client,act,d={id})=>client.rpc("customer_desk",{act,d});
+ for(const c of [a,adminAal1,anon]){
+  assert.ok((await desk(c,"detail")).error);
+  assert.ok((await c.rpc("mail_worker",{act:"claim",d:{}})).error);
+ }
+ const requests=ok(await desk(admin,"detail")).requests;
+ assert.equal(requests.length,1);
+ const approval={request:requests[0].id,id,title:"660 sterren",work:"Inclusief modules",revision:2};
+ ok(await desk(admin,"accept",approval));
+ assert.ok((await desk(admin,"accept",approval)).error);
+ assert.equal((await order()).title,"660 sterren");
+ assert.equal((await read()).guests[0].status,"yes");
+ assert.equal(Date.parse((await read()).starts),Date.parse(event.starts));
+ ok(await act("cancel",{id,revision:3}));
+ assert.ok((await link()).error);
+ assert.equal(due("2098-03-30 10:00"),"");
 });
 
 test("own account settings rotate password and request confirmed email change", async () => {
