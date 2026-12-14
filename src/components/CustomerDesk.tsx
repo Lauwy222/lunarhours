@@ -52,7 +52,14 @@ export function PendingChanges() {
   const services = useLoad(connections, []);
   return (
     <>
-      <Notice error>{pending.error}</Notice>
+      {pending.error && (
+        <Notice error>
+          Wijzigingsverzoeken konden niet worden geladen.{" "}
+          <button type="button" onClick={pending.reload}>
+            Opnieuw laden
+          </button>
+        </Notice>
+      )}
       {services.data?.mail && (
         <button
           type="button"
@@ -131,7 +138,16 @@ export function CustomerDesk({
   return (
     <section className="crm-note ops-change">
       <h3>Klantherinneringen</h3>
-      <Notice error>{detail.error || error}</Notice>
+      {detail.error && (
+        <Notice error>
+          De herinneringen en verzoeken voor deze afspraak konden niet worden
+          geladen.{" "}
+          <button type="button" onClick={detail.reload}>
+            Opnieuw laden
+          </button>
+        </Notice>
+      )}
+      <Notice error>{error}</Notice>
       {data && (
         <>
           {e.reminders === false ? (
