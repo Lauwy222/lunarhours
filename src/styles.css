@@ -576,6 +576,17 @@ tfoot th {
   background: #faeae5;
   color: #8c4234;
 }
+.entry-people {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid #dfe4d6;
+  border-radius: 12px;
+  min-width: 0;
+}
+.entry-people legend { font-weight: 600; }
+.entry-people .check { margin: 0; padding: 10px 0; font-size: 15px; cursor: pointer; }
+.entry-people .check input { flex-shrink: 0; }
+.notice-close { margin-left: 12px; color: inherit; text-decoration: underline; }
 .form-panel {
   padding: 28px;
 }

@@ -717,6 +717,34 @@ test("manage-users requires MFA and can invite two members through local SMTP", 
   }
 });
 
+test("admin creates a single-use invitation without email delivery",async()=>{
+  const address = `link-${randomUUID()}@lunarhrs.test`;
+  const invite = (client,email=address)=>client.functions.invoke("manage-users",{body:{action:"invite_link",name:"Team test",email}});
+  for(const client of [a,adminAal1])assert.equal((await invite(client)).response?.status,403);
+  const response=await invite(admin);
+  if(response.error)assert.fail((await response.response?.json())?.message??"No invitation");
+  const link=new URL(response.data.link);
+  assert.equal(link.origin+link.pathname,"https://hrs.lunarcustoms.com/uitnodiging");
+  assert.equal(link.search,"");
+  const accepted=createClient(url,key,options);
+  const payload={type:"invite",token_hash:link.hash.slice(1)};
+  const session=ok(await accepted.auth.verifyOtp(payload));
+  assert.equal(session.user.email,address);
+  const me=ok(await accepted.from("profiles").select("role,display_name,is_active").single());
+  assert.deepEqual(me,{role:"member",display_name:"Team test",is_active:true});
+  assert.ok((await createClient(url,key,options).auth.verifyOtp(payload)).error);
+  assert.equal((await invite(admin)).response?.status,409);
+});
+
+test("multi-person registration is atomic and only available to admins with MFA",async()=>{
+  const base={started_at:"2021-08-03T08:00:00Z",ended_at:"2021-08-03T09:00:00Z",category:"internal",description:"Teamwerk"};
+  const insert=(client,ids)=>client.from("time_entries").insert(ids.map(user_id=>({...base,user_id}))).select("id");
+  for(const client of [a,adminAal1])assert.ok((await insert(client,[aid,bid])).error);
+  assert.equal(ok(await insert(admin,[aid,bid])).length,2);
+  assert.equal((await insert(admin,[adminId,aid])).error?.code,"23P01");
+  assert.equal(ok(await admin.from("time_entries").select("id").eq("started_at",base.started_at)).length,2);
+});
+
 test("deactivation invalidates data access for an already issued member JWT", async () => {
   ok(await service.from("profiles").update({ is_active: false }).eq("id", aid));
   assert.ok((await a.rpc("agenda_action",{p_action:"unread",p_data:{}})).error);

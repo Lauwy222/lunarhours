@@ -14,6 +14,12 @@ export function useLoad<T>(loader: () => Promise<T>, deps: DependencyList) {
     [loading, setLoading] = useState(true),
     [version, setVersion] = useState(0);
   useEffect(() => {
+    if (!error) return;
+    const retry = () => setVersion((v) => v + 1);
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [error]);
+  useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
@@ -42,6 +48,8 @@ export function Notice({
   children: ReactNode;
   error?: boolean;
 }) {
+  if (error && typeof children === "string" && children)
+    return <DismissibleError key={children} message={children} />;
   return children ? (
     <div
       className={`notice ${error ? "error" : ""}`}
@@ -50,6 +58,22 @@ export function Notice({
       {children}
     </div>
   ) : null;
+}
+function DismissibleError({ message }: { message: string }) {
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
+  return (
+    <div className="notice error" role="alert">
+      {message}
+      <button
+        className="text-button notice-close"
+        type="button"
+        onClick={() => setClosed(true)}
+      >
+        Sluiten
+      </button>
+    </div>
+  );
 }
 export function Loading() {
   return (

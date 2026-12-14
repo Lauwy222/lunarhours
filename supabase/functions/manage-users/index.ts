@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { invitationFailure } from "./invitation.ts";
+import { invitationFailure, invitationUrl } from "./invitation.ts";
 
 const origins = new Set([
   "https://hrs.lunarcustoms.com",
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      !["list", "invite", "deactivate", "reactivate"].includes(
+      !["list", "invite", "invite_link", "deactivate", "reactivate"].includes(
         String(body.action),
       )
     )
@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
       }
       return reply(200, "Accounts geladen.", { accounts });
     }
-    if (body.action === "invite") {
+    if (body.action === "invite" || body.action === "invite_link") {
       const email =
         typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -120,14 +120,78 @@ Deno.serve(async (req: Request) => {
         name.length > 120
       )
         return reply(400, "Controleer naam en e-mailadres.");
-      const invitation = await service.auth.admin.inviteUserByEmail(email, {
-        redirectTo: "https://hrs.lunarcustoms.com/auth/callback",
-      });
+      const manual = body.action === "invite_link";
+      let existingId: string | undefined;
+      if (manual) {
+        for (let page = 1; ; page++) {
+          const result = await service.auth.admin.listUsers({
+            page,
+            perPage: 500,
+          });
+          if (result.error)
+            return reply(
+              503,
+              "Het team kon niet worden gecontroleerd. Probeer opnieuw.",
+            );
+          const found = result.data.users.find(
+            (u) => u.email?.toLowerCase() === email,
+          );
+          if (found) {
+            if (
+              !found.invited_at ||
+              found.email_confirmed_at ||
+              found.last_sign_in_at
+            )
+              return reply(
+                409,
+                "Dit account bestaat al. Gebruik het teamoverzicht.",
+              );
+            const target = await service
+              .from("profiles")
+              .select("role,is_active")
+              .eq("id", found.id)
+              .single();
+            if (
+              target.error ||
+              target.data.role !== "member" ||
+              !target.data.is_active
+            )
+              return reply(409, "Controleer eerst de status van dit teamlid.");
+            existingId = found.id;
+            break;
+          }
+          if (result.data.users.length < 500) break;
+        }
+      }
+      const invitation = manual
+        ? await service.auth.admin.generateLink({ type: "invite", email })
+        : await service.auth.admin.inviteUserByEmail(email, {
+            redirectTo: "https://hrs.lunarcustoms.com/auth/callback",
+          });
       if (invitation.error || !invitation.data.user) {
         const failure = invitationFailure(invitation.error);
         return reply(failure.status, failure.message);
       }
-      const id = invitation.data.user.id;
+      const invited = invitation.data.user;
+      const id = invited.id;
+      const link =
+        "properties" in invitation.data
+          ? invitationUrl(email, invited, invitation.data.properties)
+          : null;
+      if (manual && !link)
+        return reply(
+          409,
+          "Er is geen nieuwe uitnodiging beschikbaar voor dit account.",
+        );
+      if (existingId) {
+        if (existingId !== id)
+          return reply(409, "Controleer het teamoverzicht.");
+        return reply(
+          200,
+          "De uitnodigingslink is vernieuwd. De eerdere link vervalt.",
+          { link },
+        );
+      }
       const activated = await service
         .from("profiles")
         .update({ display_name: name, is_active: true })
@@ -146,7 +210,11 @@ Deno.serve(async (req: Request) => {
           "Account aangemaakt, maar niet geactiveerd. Controleer het inactieve account voordat je heractiveert.",
         );
       }
-      return reply(200, "Uitnodiging verstuurd.");
+      return manual
+        ? reply(200, "Uitnodigingslink gemaakt. Er is geen e-mail verzonden.", {
+            link,
+          })
+        : reply(200, "Uitnodiging verstuurd.");
     }
     if (typeof body.user_id !== "string" || !uuid.test(body.user_id))
       return reply(400, "Ongeldig account.");

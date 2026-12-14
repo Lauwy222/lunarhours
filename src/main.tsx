@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthProvider";
 import { Callback, Login, Mfa, ResetPassword } from "./auth/pages";
+import { Invitation } from "./auth/Invitation";
 import { Guard, Shell } from "./components/Shell";
 import { configured } from "./data/client";
 import { Loading } from "./components/ui";
@@ -66,6 +67,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="/afspraak" element={<CustomerChange />} />
               <Route path="/login" element={<Login />} />
               <Route path="/auth/callback" element={<Callback />} />
+              <Route path="/uitnodiging" element={<Invitation />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/mfa" element={<Mfa />} />
               <Route element={<Guard />}>

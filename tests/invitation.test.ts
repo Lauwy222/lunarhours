@@ -1,5 +1,39 @@
 import { expect, it } from "vitest";
-import { invitationFailure } from "../supabase/functions/manage-users/invitation";
+import {
+  invitationFailure,
+  invitationUrl,
+} from "../supabase/functions/manage-users/invitation";
+
+it("only creates private invitation links for the intended unclaimed account", () => {
+  const email = "example@example.test",
+    token = "a".repeat(56);
+  const props = { verification_type: "invite", hashed_token: token };
+  expect(
+    invitationUrl(email, { email }, { verification_type: "invite" }),
+  ).toBeNull();
+  expect(
+    invitationUrl(email, { email }, { ...props, hashed_token: [token] }),
+  ).toBeNull();
+  expect(invitationUrl(email, { email }, props)).toBe(
+    "https://hrs.lunarcustoms.com/uitnodiging#" + token,
+  );
+  expect(
+    invitationUrl(email, { email: "other@example.test" }, props),
+  ).toBeNull();
+  expect(
+    invitationUrl(email, { email, last_sign_in_at: "today" }, props),
+  ).toBeNull();
+  expect(
+    invitationUrl(email, { email, email_confirmed_at: "today" }, props),
+  ).toBeNull();
+  expect(
+    invitationUrl(
+      email,
+      { email },
+      { ...props, verification_type: "recovery" },
+    ),
+  ).toBeNull();
+});
 
 it("keeps mail errors separate from duplicate accounts and hides provider details", () => {
   const failed = invitationFailure({

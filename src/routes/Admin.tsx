@@ -14,15 +14,14 @@ import { currentMonth, local, monthBounds } from "../lib/time";
 
 type AccountResponse = {
   message: string;
+  link?: string;
   accounts?: { id: string; email: string }[];
 };
 async function accountsAction(
   body: Record<string, string>,
 ): Promise<AccountResponse> {
-  const { data, error, response } = await supabase.functions.invoke<AccountResponse>(
-    "manage-users",
-    { body },
-  );
+  const { data, error, response } =
+    await supabase.functions.invoke<AccountResponse>("manage-users", { body });
   if (error || !data) {
     const detail = await response?.json().catch(() => null);
     if (detail?.source === "manage-users" && typeof detail.message === "string")
@@ -35,6 +34,11 @@ async function accountsAction(
 }
 export function Users() {
   const { profile } = useAuth();
+  const [invitation, setInvitation] = useState<{
+    link: string;
+    email: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [busy, setBusy] = useState(false),
@@ -47,19 +51,36 @@ export function Users() {
     ]);
     return { people, accounts: result.accounts ?? [] };
   }, []);
-  async function invite(e: FormEvent) {
+  async function invite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    const manual =
+      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") !==
+      "email";
+    if (
+      manual &&
+      state.data?.accounts.some(
+        (a) => a.email.toLowerCase() === email.trim().toLowerCase(),
+      ) &&
+      !window.confirm(
+        "Een openstaande uitnodigingslink voor dit adres vervangen? Dit werkt alleen als het teamlid nog nooit heeft ingelogd.",
+      )
+    )
+      return;
+    setInvitation(null);
+    setCopied(false);
     setBusy(true);
     setError("");
     setFeedback("");
     try {
       const result = await accountsAction({
-        action: "invite",
+        action: manual ? "invite_link" : "invite",
         name: name.trim(),
         email: email.trim(),
       });
       setFeedback(result.message);
+      if (result.link)
+        setInvitation({ link: result.link, email: email.trim() });
       setName("");
       setEmail("");
       state.reload();
@@ -95,15 +116,38 @@ export function Users() {
       setBusy(false);
     }
   }
-  async function changeRole(id: string, name: string, oldRole: string, role: string) {
-    if (role === oldRole || !window.confirm(`${name} ${role === "admin" ? "administrator maken? Dit geeft toegang tot alle uren, voorraad en accountbeheer. MFA is verplicht." : "terugzetten naar teamlid? De beheerrechten vervallen direct."}`)) return;
-    setBusy(true); setError(""); setFeedback("");
+  async function changeRole(
+    id: string,
+    name: string,
+    oldRole: string,
+    role: string,
+  ) {
+    if (
+      role === oldRole ||
+      !window.confirm(
+        `${name} ${role === "admin" ? "administrator maken? Dit geeft toegang tot alle uren, voorraad en accountbeheer. MFA is verplicht." : "terugzetten naar teamlid? De beheerrechten vervallen direct."}`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setFeedback("");
     try {
-      const { error } = await supabase.rpc("change_member_role", { p_user: id, p_role: role, p_expected_role: oldRole });
+      const { error } = await supabase.rpc("change_member_role", {
+        p_user: id,
+        p_role: role,
+        p_expected_role: oldRole,
+      });
       if (error) throw error;
-      setFeedback("Rol aangepast. De nieuwe rechten gelden direct; de navigatie vernieuwt bij herladen.");
-    } catch (e) { setError(friendlyError(e)); }
-    finally { setBusy(false); state.reload(); }
+      setFeedback(
+        "Rol aangepast. De nieuwe rechten gelden direct; de navigatie vernieuwt bij herladen.",
+      );
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setBusy(false);
+      state.reload();
+    }
   }
   return (
     <>
@@ -112,7 +156,62 @@ export function Users() {
         description="Nodig teamleden uit en beheer hun toegang. Historische uren blijven behouden."
       />
       <Notice>{feedback}</Notice>
-      <Notice error>{error || state.error}</Notice>
+      <Notice error>{error}</Notice>
+      {state.error && (
+        <Notice error>
+          Het team kon niet worden geladen.{" "}
+          <button type="button" onClick={state.reload}>
+            Opnieuw laden
+          </button>
+        </Notice>
+      )}
+      {invitation && (
+        <section className="panel form-panel">
+          <h2>Uitnodiging voor {invitation.email}</h2>
+          <p>
+            Deel deze eenmalige link uitsluitend privé met dit teamlid. De link
+            geeft toegang tot het account.
+          </p>
+          <label>
+            Persoonlijke uitnodigingslink
+            <input
+              type="password"
+              autoComplete="off"
+              readOnly
+              value={invitation.link}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </label>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(invitation.link);
+                  setCopied(true);
+                  setError("");
+                } catch {
+                  setError(
+                    "Kopiëren is niet gelukt. Selecteer de link en kopieer handmatig.",
+                  );
+                }
+              }}
+            >
+              {copied ? "Link gekopieerd" : "Link kopiëren"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setInvitation(null);
+                setFeedback("");
+              }}
+            >
+              Sluiten
+            </button>
+          </div>
+        </section>
+      )}
       <form className="panel form-panel" onSubmit={invite}>
         <h2>Teamlid uitnodigen</h2>
         <div className="form-row">
@@ -136,12 +235,23 @@ export function Users() {
             />
           </label>
         </div>
-        <button className="primary" disabled={busy}>
-          {busy ? "Bezig…" : "Uitnodiging versturen"}
-        </button>
+        <div className="form-actions">
+          <button
+            className="primary"
+            type="submit"
+            value="link"
+            disabled={busy}
+          >
+            {busy ? "Bezig…" : "Uitnodigingslink maken"}
+          </button>
+          <button type="submit" value="email" disabled={busy}>
+            Via e-mail uitnodigen
+          </button>
+        </div>
         <p className="fine">
-          Nieuwe accounts beginnen als teamlid. Een administrator kan hieronder
-          de rol wijzigen. Je kunt je eigen rol niet wijzigen.
+          Met een link kun je direct een teamlid toevoegen zonder e-mail te
+          versturen. Nieuwe accounts beginnen als teamlid. Een administrator kan
+          hieronder de rol wijzigen. Je kunt je eigen rol niet wijzigen.
         </p>
       </form>
       {state.loading ? (
@@ -169,10 +279,27 @@ export function Users() {
                           ?.email ?? "—"}
                       </td>
                       <td>
-                        <select aria-label={`Rol van ${p.display_name}`} value={p.role} disabled={busy || p.id === profile?.id || !p.is_active} onChange={(e) => void changeRole(p.id, p.display_name, p.role, e.target.value)}>
-                          <option value="member">Teamlid</option><option value="admin">Administrator</option>
+                        <select
+                          aria-label={`Rol van ${p.display_name}`}
+                          value={p.role}
+                          disabled={
+                            busy || p.id === profile?.id || !p.is_active
+                          }
+                          onChange={(e) =>
+                            void changeRole(
+                              p.id,
+                              p.display_name,
+                              p.role,
+                              e.target.value,
+                            )
+                          }
+                        >
+                          <option value="member">Teamlid</option>
+                          <option value="admin">Administrator</option>
                         </select>
-                        {p.id === profile?.id && <small>Je eigen rol staat vast.</small>}
+                        {p.id === profile?.id && (
+                          <small>Je eigen rol staat vast.</small>
+                        )}
                       </td>
                       <td>
                         <span className="tag">
@@ -227,12 +354,31 @@ export function Audit() {
           .order("id")
           .range(from, to),
       ),
-      allPages((from, to) => supabase.from("profile_role_audit").select("*").gte("created_at", start).lt("created_at", end).order("created_at", { ascending: false }).order("id").range(from, to)),
+      allPages((from, to) =>
+        supabase
+          .from("profile_role_audit")
+          .select("*")
+          .gte("created_at", start)
+          .lt("created_at", end)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
       profiles(),
     ]);
     return {
       rows: [
-        ...roles.map((r) => ({ id: r.id, actor_id: r.actor_id, created_at: r.created_at, action: "update", object: "Gebruikersrol", reference: people.find((p) => p.id === r.user_id)?.display_name ?? r.user_id, old_data: { role: r.old_role }, new_data: { role: r.new_role } })),
+        ...roles.map((r) => ({
+          id: r.id,
+          actor_id: r.actor_id,
+          created_at: r.created_at,
+          action: "update",
+          object: "Gebruikersrol",
+          reference:
+            people.find((p) => p.id === r.user_id)?.display_name ?? r.user_id,
+          old_data: { role: r.old_role },
+          new_data: { role: r.new_role },
+        })),
         ...entries.map((e) => ({
           ...e,
           object: "Werkmoment",
