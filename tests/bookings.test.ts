@@ -1,6 +1,10 @@
 import { test, expect, vi, afterEach } from "vitest";
 import { message } from "../supabase/functions/booking-services/mail";
-import { moneybird } from "../supabase/functions/booking-services/moneybird";
+import {
+  moneybird,
+  searchContacts,
+  summary,
+} from "../supabase/functions/booking-services/moneybird";
 
 afterEach(() => vi.unstubAllGlobals());
 const sample = {
@@ -82,4 +86,63 @@ test("Moneybird weigert andere administratie en onverwachte downloadhost", async
     "Destination",
   );
   expect(fetcher).toHaveBeenCalledTimes(3);
+});
+
+test("Moneybird geeft alleen de benodigde velden uit de eigen administratie", async () => {
+  const api = vi.fn(async () =>
+    Response.json([
+      {
+        administration_id: "123",
+        firstname: "Test",
+        lastname: "Klant",
+        phone: "12345",
+        company_name: "Garage",
+        email: "test@example.test",
+        address1: "Straat 1",
+        zipcode: "1000 AA",
+        city: "Plaats",
+        iban: "unneeded",
+      },
+      { administration_id: "999", email: "other@example.test" },
+      { administration_id: "123", archived: true },
+    ]),
+  );
+  vi.stubGlobal("fetch", api);
+  const data = await searchContacts("fixture", "123", "Garage & Co");
+  expect(data).toEqual([
+    {
+      name: "Test Klant",
+      company: "Garage",
+      email: "test@example.test",
+      phone: "12345",
+      number: "",
+      address: "Straat 1, 1000 AA Plaats",
+    },
+  ]);
+});
+test("Offertebedrag in centen met twee btw-bases, geen vreemde valuta", async () => {
+  const doc = {
+    id: "42",
+    estimate_id: "10",
+    administration_id: "123",
+    total_price_excl_tax: "100.10",
+    total_price_incl_tax: "121.12",
+    contact: { company_name: "Garage" },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...doc, currency: "EUR" }))
+      .mockResolvedValueOnce(Response.json({ ...doc, currency: "USD" })),
+  );
+  expect(await summary("fixture", "123", "estimate", "10")).toEqual({
+    net: 10010,
+    gross: 12112,
+    party: "Garage",
+    number: "10",
+  });
+  await expect(summary("fixture", "123", "estimate", "10")).rejects.toThrow(
+    "Currency",
+  );
 });

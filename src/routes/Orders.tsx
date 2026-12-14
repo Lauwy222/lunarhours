@@ -11,6 +11,7 @@ import { PageTitle, Loading, Empty, Notice, useLoad } from "../components/ui";
 import { CustomerPicker } from "../components/CustomerPicker";
 import { OrderPhotos } from "../components/OrderPhotos";
 import { OrderDocuments } from "../components/OrderDocuments";
+import { PriceLookup } from "../components/Moneybird";
 import { profiles } from "../data/queries";
 import { appointmentUrl } from "../data/workshop";
 import {
@@ -358,6 +359,7 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
             </label>
           </div>
           <h3>Bedragen · alleen voor beheerders</h3>
+          {job && <PriceLookup id={job.id} customer={job.customer} />}
           <div className="crm-fields">
             <label>
               Verkoopprijs (€)
@@ -381,8 +383,8 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
             </label>
           </div>
           <p className="fine">
-            Vul beide bedragen handmatig in op dezelfde btw-basis. Er wordt geen
-            factuur verstuurd.
+            Controleer bij Financiën per bedrag of de btw is inbegrepen. Er
+            wordt geen factuur verstuurd.
           </p>
           <Notice error>{error || team.error}</Notice>
           <div className="crm-actions">

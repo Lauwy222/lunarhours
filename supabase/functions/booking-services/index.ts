@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import nodemailer from "npm:nodemailer@10.6.7";
 import { message, sender, type Delivery } from "./mail.ts";
-import { moneybird } from "./moneybird.ts";
+import { moneybird, searchContacts, summary } from "./moneybird.ts";
 
 const env = (key: string) => Deno.env.get(key) ?? "";
 const url = env("SUPABASE_URL"),
@@ -190,12 +190,17 @@ Deno.serve(async (req) => {
     }
     if (d.action === "status")
       return json({ mail: !!password, moneybird: !!mb && !!administration });
-    if (d.action !== "import" || !mb || !administration) return json({}, 400);
+    if (!mb || !administration) return json({}, 400);
+    if (d.action === "contacts")
+      return json(await searchContacts(mb, administration, d.query));
+    if (!["summary", "import"].includes(d.action)) return json({}, 400);
     const { data: order, error } = await db.rpc("orders", {
       p_action: "detail",
       p_data: { id: d.order },
     });
     if (error || !order || order.id !== d.order) return json({}, 403);
+    if (d.action === "summary")
+      return json(await summary(mb, administration, d.kind, d.number));
     const bytes = await moneybird(mb, administration, d.kind, d.number);
     return new Response(bytes, {
       headers: {

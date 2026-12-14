@@ -138,3 +138,23 @@
   background: #132725;
   color: white;
 }
+
+.mb-lookup {
+  min-width: 0;
+  border: 1px solid #dfe4d6;
+  background: #f6f8f4;
+  border-radius: 10px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.mb-lookup summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #254c39;
+}
+.mb-lookup[open] summary {
+  margin-bottom: 14px;
+}
+.mb-lookup .taskline {
+  margin-top: 12px;
+}

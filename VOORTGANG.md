@@ -4,6 +4,8 @@ Laatst bijgewerkt: 2026-12-13 (Europe/Amsterdam).
 
 ## Actuele opdracht en hervatpunt
 
+Aanvullende opdracht 14 december. Aanvullen vanuit Moneybird, alleen lezen na MFA. Klant zoeken via naam, mail of nummer en lege velden invullen. Op werkorder bedrag incl. of excl. btw overnemen met handmatige controle en aparte opslag. Geen automatische overschrijving of bijwerking van klantgegevens in productie.
+
 PR #39 commit 9f992ad, diff --check schoon en alle 109 bestanden gelijk vóór deze notitie. Na aangepaste instellingen nog EAUTH 534 bij verificatie. booking-services v8 geeft uitsluitend bekende foutcategorie terug. Google vraagt app_password op standaardinlogadres. Geldige Moneybird-administratie. Geen testmail. Beheer kan via Agenda zonder verzenden de verbinding controleren.
 
 Moneybird-administratie via alleen-lezen API gecontroleerd en geldig. Geen klantdocumenten uit productie geopend. SMTP gaf EAUTH 534 bij de verificatie. Geen mail verzonden. Week- en dagmail nu in donkere Lunar-huisstijl met live voorbeeld zonder actieve links op de afspraak. Team krijgt afzonderlijke toelichting, geen interne gegevens in klantmail. Beheer kan de mailverbinding zonder verzending testen. 8 lokale offline tests opnieuw geslaagd met beide voorbeelden. Nu definitieve build en CI.

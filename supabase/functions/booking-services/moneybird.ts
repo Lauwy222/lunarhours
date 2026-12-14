@@ -1,5 +1,63 @@
 export const maxBytes = 10 * 1024 * 1024;
-export async function moneybird(
+type Row = Record<string, unknown>;
+const field = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+function contact(row: Row) {
+  const company = field(row.company_name);
+  return {
+    name:
+      [field(row.firstname), field(row.lastname)].filter(Boolean).join(" ") ||
+      company,
+    company,
+    email: field(row.email),
+    phone: field(row.phone),
+    address: [
+      field(row.address1),
+      field(row.address2),
+      [field(row.zipcode), field(row.city)].filter(Boolean).join(" "),
+    ]
+      .filter(Boolean)
+      .join(", "),
+    number: field(row.customer_id),
+  };
+}
+export async function searchContacts(
+  token: string,
+  administration: string,
+  query: string,
+) {
+  if (
+    !/^\d+$/.test(administration) ||
+    typeof query !== "string" ||
+    query.trim().length < 2 ||
+    query.length > 160
+  )
+    throw new Error("Input");
+  const params = new URLSearchParams({
+    query: query.trim(),
+    per_page: "10",
+    include_archived: "false",
+  });
+  const res = await fetch(
+    "https://moneybird.com/api/v2/" +
+      administration +
+      "/contacts.json?" +
+      params,
+    {
+      headers: { Authorization: "Bearer " + token },
+      redirect: "error",
+      signal: AbortSignal.timeout(12000),
+    },
+  );
+  if (!res.ok) throw new Error("Lookup");
+  const rows: Row[] = await res.json();
+  return rows
+    .filter(
+      (r) => String(r.administration_id) === administration && !r.archived,
+    )
+    .slice(0, 10)
+    .map(contact);
+}
+async function lookupDocument(
   token: string,
   administration: string,
   kind: string,
@@ -32,6 +90,40 @@ export async function moneybird(
     String(record.administration_id) !== administration
   )
     throw new Error("Mismatch");
+  return { record, base, request };
+}
+export async function summary(
+  token: string,
+  administration: string,
+  kind: string,
+  number: string,
+) {
+  const { record } = await lookupDocument(token, administration, kind, number);
+  const amount = (value: unknown) => {
+    const raw = String(value);
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(raw)) throw new Error("Amount");
+    return Math.round(Number(raw) * 100);
+  };
+  if (record.currency !== "EUR") throw new Error("Currency");
+  return {
+    number,
+    party: contact(record.contact ?? {}).name,
+    net: amount(record.total_price_excl_tax),
+    gross: amount(record.total_price_incl_tax),
+  };
+}
+export async function moneybird(
+  token: string,
+  administration: string,
+  kind: string,
+  number: string,
+) {
+  const { record, base, request } = await lookupDocument(
+    token,
+    administration,
+    kind,
+    number,
+  );
   let pdf = await request(record.id + "/download_pdf.json");
   if ([301, 302, 303, 307, 308].includes(pdf.status)) {
     const target = new URL(pdf.headers.get("location") ?? "", base);
