@@ -14,6 +14,7 @@ import {
   dateLabel,
   span,
   period,
+  attending,
   mine,
   labels,
   kinds,
@@ -45,8 +46,9 @@ function ShiftCard({
   busy: boolean;
 }) {
   const me = mine(e, uid),
-    joined = e.guests.filter((g) => g.status === "yes");
+    joined = attending(e);
   const past = Date.parse(e.ends) <= Date.now();
+  const open = !e.cancelled && !e.completed;
   return (
     <article
       id={"shift-" + e.id}
@@ -80,25 +82,57 @@ function ShiftCard({
         <span className="shift-side">
           <span
             className={
-              "shift-status " + (e.cancelled ? "no" : (me?.status ?? ""))
+              "shift-status " +
+              (e.cancelled
+                ? "no"
+                : e.completed
+                  ? "completed"
+                  : (me?.status ?? ""))
             }
           >
             {e.cancelled
               ? "Geannuleerd"
-              : me?.status === "pending" && !past
-                ? "Aanmelden"
-                : me
-                  ? labels[me.status]
-                  : "Beheer"}
+              : e.completed
+                ? "Afgerond"
+                : me?.status === "pending" && !past
+                  ? "Aanmelden"
+                  : me
+                    ? labels[me.status]
+                    : "Beheer"}
           </span>
           {!e.cancelled && (
             <small>
-              {joined.length} van {e.guests.length} aanwezig
+              {joined.length} van {e.guests.length} aangemeld
             </small>
           )}
         </span>
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
+      {!e.cancelled && (
+        <div className="shift-roster">
+          <strong>Aangemeld</strong>
+          {joined.length ? (
+            <ul aria-label="Aangemelde collega's">
+              {joined.map((g) => (
+                <li key={g.user_id}>
+                  <span>
+                    {g.name}
+                    {g.user_id === uid ? " (jij)" : ""}
+                  </span>
+                  <span>
+                    {span(
+                      g.available_from ?? e.starts,
+                      g.available_to ?? e.ends,
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span>Nog niemand</span>
+          )}
+        </div>
+      )}
       {e.customer_id && (admin || !e.cancelled) && (
         <Link
           className="shift-customer"
@@ -115,7 +149,7 @@ function ShiftCard({
               <p>{e.customer_work}</p>
             </div>
           )}
-          {admin && e.customer_id && !e.cancelled && (
+          {admin && e.customer_id && open && (
             <CustomerDesk
               key={e.id + ":" + e.revision}
               event={e}
@@ -135,7 +169,7 @@ function ShiftCard({
           {e.notes && <p className="shift-notes">{e.notes}</p>}
           <div className="shift-columns">
             <section>
-              <h3>{e.cancelled ? "Laatste reacties" : "Wie is er?"}</h3>
+              <h3>{open ? "Wie is er?" : "Laatste reacties"}</h3>
               {e.guests.map((g) => (
                 <div className="guest-row" key={g.user_id}>
                   <span>
@@ -155,7 +189,7 @@ function ShiftCard({
                   </strong>
                 </div>
               ))}
-              {admin && !e.cancelled && !past && (
+              {admin && open && !past && (
                 <TeamRequest
                   key={e.id + ":" + e.revision}
                   event={e}
@@ -163,7 +197,7 @@ function ShiftCard({
                 />
               )}
             </section>
-            {!e.cancelled && me && !past && (
+            {open && me && !past && (
               <Respond
                 key={e.id + ":" + e.revision}
                 shift={e}
@@ -199,7 +233,14 @@ function ShiftCard({
                 </Link>
               )}
           <AppointmentStock shift={e} admin={admin} />
-          {admin && !e.cancelled && (
+          {admin && !e.cancelled && e.customer_id && e.work_order_id && (
+            <VisitActions
+              key={e.id + ":" + e.revision}
+              shift={e}
+              refresh={refresh}
+            />
+          )}
+          {admin && open && (
             <div className="shift-buttons shift-admin">
               <button disabled={busy} onClick={edit}>
                 {e.customer_id ? "Werkzaamheden wijzigen" : "Wijzigen"}
@@ -212,6 +253,99 @@ function ShiftCard({
         </div>
       )}
     </article>
+  );
+}
+
+function VisitActions({
+  shift,
+  refresh,
+}: {
+  shift: Shift;
+  refresh: (message?: string) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [issue, setIssue] = useState("");
+  const reopen = !!shift.completed;
+  const tasks = shift.unfinished_tasks ?? 0;
+  const action = reopen ? "Afspraak heropenen" : "Afspraak afronden";
+  async function save() {
+    if (saving) return;
+    setSaving(true);
+    setIssue("");
+    try {
+      await agendaAction(reopen ? "reopen" : "finish", {
+        id: shift.id,
+        revision: shift.revision,
+        work_order_id: shift.work_order_id,
+        order_revision: shift.order_revision,
+      });
+      refresh(
+        reopen
+          ? "Afspraak heropend. De werkorder staat weer op Bezig."
+          : "Afspraak en werkorder afgerond.",
+      );
+    } catch (error) {
+      setIssue((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (!reopen && Date.parse(shift.starts) > Date.now()) return null;
+  return (
+    <section className="visit-actions" aria-label="Klantbezoek">
+      <div>
+        <strong>
+          {reopen ? "Klantbezoek afgerond" : "Klantbezoek afronden"}
+        </strong>
+        <p>
+          {reopen
+            ? "De werkorder is gesloten. Heropen de afspraak om verder te werken."
+            : "Controleer de uren en het materiaalverbruik. Je sluit ook de werkorder. Er wordt geen factuur verstuurd."}
+        </p>
+        {!reopen && tasks > 0 && (
+          <p className="visit-warning">
+            {tasks === 1
+              ? "Er staat nog 1 taak open."
+              : "Er staan nog " + tasks + " taken open."}{" "}
+            Je kunt deze na heropening weer aanpassen.
+          </p>
+        )}
+        <Notice error>{issue}</Notice>
+      </div>
+      {confirming ? (
+        <div className="shift-buttons">
+          <strong>
+            {reopen
+              ? "Weer op Bezig zetten?"
+              : "Afspraak en werkorder afsluiten?"}
+          </strong>
+          <button
+            className="primary"
+            disabled={saving}
+            onClick={() => void save()}
+          >
+            {saving ? "Opslaan…" : reopen ? "Ja, heropenen" : "Ja, afronden"}
+          </button>
+          <button
+            disabled={saving}
+            onClick={() => {
+              setConfirming(false);
+              setIssue("");
+            }}
+          >
+            Terug
+          </button>
+        </div>
+      ) : (
+        <button
+          className={reopen ? "" : "primary"}
+          onClick={() => setConfirming(true)}
+        >
+          {action}
+        </button>
+      )}
+    </section>
   );
 }
 

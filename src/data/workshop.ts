@@ -47,6 +47,7 @@ export type Dossier = {
     ends: string;
     vehicle_id: string | null;
     cancelled: boolean;
+      completed?: boolean;
     customer_brief: string;
   })[];
 };

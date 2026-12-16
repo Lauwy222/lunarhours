@@ -302,7 +302,7 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
                 <small>{span(e.starts, e.ends)}</small>
               </span>
               <span>
-                {e.cancelled ? "Geannuleerd · " : ""}
+                {e.cancelled ? "Geannuleerd · " : e.completed ? "Afgerond · " : ""}
                 {e.title}
                 <small>{car && carName(car)}</small>
               </span>

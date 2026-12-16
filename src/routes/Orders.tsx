@@ -196,7 +196,9 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
         !closed(job.status) &&
         job.events.some((e) => !e.cancelled) &&
         !window.confirm(
-          "De gekoppelde afspraken blijven staan. Controleer ze apart in de agenda. Werkorder afsluiten?",
+          job.customer_id && field("status")==="done"
+            ? "Hiermee rond je ook de klantafspraak in de agenda af. Doorgaan?"
+            : "De gekoppelde afspraken blijven staan. Controleer ze apart in de agenda. Werkorder afsluiten?",
         )
       )
         return;
