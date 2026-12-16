@@ -209,9 +209,7 @@ returns jsonb language sql security invoker set search_path='' as $$
  select private.team_availability(p_actor,p_event,p_revision,p_pending,p_confirm);
 $$;
 
-create or replace function private.orders(text,jsonb) rename to orders_before_bookings;
-revoke all on function private.orders_before_bookings(text,jsonb) from public,anon,authenticated,service_role;
-create function private.orders(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function private.orders(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare result jsonb; e private.agenda_events; w private.work_orders;
 begin
  result:=private.orders_before_bookings(p_action,p_data);
