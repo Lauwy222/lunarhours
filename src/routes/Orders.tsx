@@ -196,7 +196,9 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
         !closed(job.status) &&
         job.events.some((e) => !e.cancelled) &&
         !window.confirm(
-          "De gekoppelde afspraken blijven staan. Controleer ze apart in de agenda. Werkorder afsluiten?",
+          job.customer_id && field("status") === "done"
+            ? "Hiermee rond je ook de klantafspraak in de agenda af. Doorgaan?"
+            : "De gekoppelde afspraken blijven staan. Controleer ze apart in de agenda. Werkorder afsluiten?",
         )
       )
         return;
@@ -699,6 +701,16 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
           <h2>Afspraken en materialen</h2>
           {admin &&
             !finished &&
+            job.customer_id &&
+            job.events
+              .filter((e) => !e.cancelled && !e.visit_parent)
+              .map((e) => (
+                <Link className="button" key={e.id} to={appointmentUrl(e)}>
+                  Werkdagen beheren →
+                </Link>
+              ))}
+          {admin &&
+            !finished &&
             (!job.customer_id || !job.events.some((e) => !e.cancelled)) && (
               <Link className="button" to={"/agenda?" + agenda}>
                 + Afspraak inplannen
@@ -712,7 +724,10 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
           <div className="job-event" key={e.id}>
             <Link to={appointmentUrl(e)}>
               <strong>
-                {dateLabel(e.starts, "ccc d LLL yyyy · HH:mm")} · {e.title}
+                {dateLabel(e.starts, "ccc d LLL yyyy · HH:mm")}
+                {e.ends && " – " + dateLabel(e.ends, "HH:mm")} ·{" "}
+                {e.day_task || e.title}
+                {e.day_finished && !e.cancelled && " · Afgerond"}
                 {e.cancelled ? " · Geannuleerd" : ""} →
               </strong>
               {e.customer_work && <small>{e.customer_work}</small>}

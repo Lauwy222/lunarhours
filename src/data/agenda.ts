@@ -11,7 +11,15 @@ export async function schedule(from: string, until: string) {
   return data as unknown as Schedule;
 }
 export async function agendaAction(
-  action: "read" | "unread" | "cancel" | "create" | "edit" | "respond",
+  action:
+    | "read"
+    | "unread"
+    | "cancel"
+    | "create"
+    | "edit"
+    | "respond"
+    | "finish"
+    | "reopen",
   payload: Json = {},
 ) {
   const { data, error } = await supabase.rpc("agenda_action", {
@@ -20,9 +28,17 @@ export async function agendaAction(
   });
   if (error) {
     const messages: Record<string, string> = {
+      invalid_day:
+        "Kies voor elke extra werkdag een latere datum met geldige tijden.",
       fixed_booking: "De datum en tijd van een klantafspraak staan vast.",
       open_clock:
-        "Laat iedereen uitklokken voordat je deze afspraak annuleert.",
+        "Er loopt nog een kloksessie op deze werkorder. Laat eerst iedereen uitklokken.",
+      outstanding_holds:
+        "Er staan nog materialen gereserveerd. Boek het werkelijke verbruik of geef de reserveringen vrij bij Materialen en onderdelen.",
+      visit_not_started:
+        "Je kunt deze afspraak vanaf de geplande starttijd afronden.",
+      pending_changes:
+        "Behandel eerst het openstaande wijzigingsverzoek bij Klantmails.",
       closed_order: "Heropen de werkorder om wijzigingen aan te brengen.",
       order_mismatch:
         "De klant, auto en categorie moeten overeenkomen met de werkorder.",

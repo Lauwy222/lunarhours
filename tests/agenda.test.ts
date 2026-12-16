@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  attending,
   confirmed,
   period,
   slot,
@@ -70,5 +71,18 @@ describe("Agenda in Amsterdam", () => {
     expect(times).toHaveLength(1);
     expect(uniqueMinutes([...times, ...times])).toBe(120);
     expect(span(starts, ends)).toContain("4 jan");
+    const roster: Shift = {
+      ...e,
+      guests: [
+        { ...guest, name: "Later", available_from: toUtc("2027-01-03T23:30") },
+        { ...guest, status: "maybe" },
+        { ...guest, status: "pending" },
+        { ...guest, status: "no" },
+        { ...guest, name: "Eerder" },
+      ],
+    };
+    expect(attending(roster).map((g) => g.name)).toEqual(["Eerder", "Later"]);
+    expect(attending({ ...roster, cancelled: true })).toEqual([]);
+    expect(roster.guests[0].name).toBe("Later");
   });
 });

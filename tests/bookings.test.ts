@@ -11,6 +11,13 @@ import {
 } from "../supabase/functions/booking-services/moneybird";
 
 afterEach(() => vi.unstubAllGlobals());
+test("meerdaagse handmatige mail toont brengen en ophalen zonder relatieve datum",()=>{
+ const m=message({...sample,days:0,ends:"2027-07-16T15:00:00Z"});
+ expect(m.html).toContain("woensdag 14 juli");
+ expect(m.text).toContain("vrijdag 16 juli");
+ expect(m.text).toContain("17:00");
+ expect(m.subject).not.toMatch(/morgen|volgende week/);
+});
 const sample = {
   days: 7 as const,
   email: "test@example.test",

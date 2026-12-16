@@ -76,7 +76,7 @@ export function PersonalWeek({ user }: { user: string }) {
               >
                 {dateLabel(e.starts)} · {e.title}
               </Link>{" "}
-              · {labels[g.status]}{" "}
+              · {e.completed ? "Afgerond" : labels[g.status]}{" "}
               {span(g.available_from ?? e.starts, g.available_to ?? e.ends)}
             </p>
           );

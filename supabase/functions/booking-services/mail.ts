@@ -3,9 +3,10 @@ export type Delivery = {
   email: string;
   token: string;
   starts: string;
+  ends?: string;
   title: string;
   work: string;
-  days: 1 | 7;
+  days: 0 | 1 | 7;
 };
 export const sender = "contact@lunarcustoms.com";
 const safe = (value: string) =>
@@ -31,16 +32,28 @@ const dateTime = (iso: string) =>
   }).format(new Date(iso));
 
 export function customerCopy(
-  d: Pick<Delivery, "starts" | "days" | "title" | "work">,
+  d: Pick<Delivery, "starts" | "ends" | "days" | "title" | "work">,
 ) {
+  const pickup =
+    d.ends && localDay(d.ends) !== localDay(d.starts) ? dateTime(d.ends) : null;
   const period = d.days === 7 ? "volgende week" : "morgen";
   return {
-    subject: "Je afspraak bij Lunar Customs is " + period,
+    subject:
+      d.days === 0
+        ? "Je afspraak bij Lunar Customs"
+        : "Je afspraak bij Lunar Customs is " + period,
     label: "Afspraakherinnering",
-    heading: "Hey, " + period + " is je afspraak!",
+    heading:
+      d.days === 0
+        ? "Je afspraak bij Lunar Customs"
+        : "Hey, " + period + " is je afspraak!",
     when: dateTime(d.starts) + " uur",
-    intro: "We zien je op ",
-    suffix: " bij Lunar Customs in Berkel en Rodenrijs.",
+    intro: pickup ? "Breng je auto op " : "We zien je op ",
+    suffix: pickup
+      ? " naar Lunar Customs in Berkel en Rodenrijs. Je kunt je auto ophalen op " +
+        pickup +
+        " uur."
+      : " bij Lunar Customs in Berkel en Rodenrijs.",
     section: "Dit gaan we uitvoeren",
     title: d.title,
     work: d.work,

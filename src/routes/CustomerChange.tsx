@@ -3,7 +3,13 @@ import { supabase } from "../data/client";
 import { local } from "../lib/time";
 import { Loading, Notice } from "../components/ui";
 
-type Info = { starts: string; title: string; work: string; submitted: boolean };
+type Info = {
+  starts: string;
+  ends?: string;
+  title: string;
+  work: string;
+  submitted: boolean;
+};
 export default function CustomerChange() {
   const [token] = useState(() => window.location.hash.slice(1));
   const [info, setInfo] = useState<Info | null>(null),
@@ -65,11 +71,21 @@ export default function CustomerChange() {
         {info && (
           <>
             <strong>
+              {info.ends && "Brengen · "}
               {local(info.starts)
                 .setLocale("nl")
                 .toFormat("cccc d LLLL yyyy 'om' HH:mm")}{" "}
               uur
             </strong>
+            {info.ends && (
+              <strong>
+                Ophalen ·{" "}
+                {local(info.ends)
+                  .setLocale("nl")
+                  .toFormat("cccc d LLLL yyyy 'om' HH:mm")}{" "}
+                uur
+              </strong>
+            )}
             <div className="crm-note">
               <strong>{info.title}</strong>
               <p>{info.work}</p>

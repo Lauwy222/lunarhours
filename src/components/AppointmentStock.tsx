@@ -134,10 +134,14 @@ export function AppointmentStock({
                 </div>
               </div>
             ))}
-            {!held.length && !shift.cancelled && (
+            {shift.completed && !data.usage.length && (
+              <p className="muted">Geen materiaalverbruik geboekt.</p>
+            )}
+            {!held.length && !shift.cancelled && !shift.completed && (
               <p className="muted">Geen reserveringen voor deze afspraak.</p>
             )}
             {!shift.cancelled &&
+              !shift.completed &&
               (data.items.length ? (
                 <form onSubmit={save}>
                   <fieldset disabled={busy}>
@@ -217,7 +221,8 @@ export function AppointmentStock({
                 </form>
               ) : (
                 <p>
-                  Voeg via Voorraadbeheer een garageartikel toe, bijvoorbeeld fibres of folie.
+                  Voeg via Voorraadbeheer een garageartikel toe, bijvoorbeeld
+                  fibres of folie.
                 </p>
               ))}
             {data.usage.length > 0 && (

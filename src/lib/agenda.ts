@@ -30,8 +30,29 @@ export type Shift = {
   ends: string;
   owner_id: string | null;
   cancelled: boolean;
+  completed?: boolean;
+  visit_parent?: string | null;
+  day_task?: string;
+  visit_start?: string;
+  visit_end?: string;
+  day_count?: number;
+  day_number?: number;
+  visit_closed?: boolean;
+  order_revision?: number;
+  unfinished_tasks?: number;
   guests: Guest[];
 };
+export function attending(shift: Shift) {
+  if (shift.cancelled) return [];
+  return shift.guests
+    .filter((g) => g.status === "yes")
+    .sort(
+      (a, b) =>
+        Date.parse(a.available_from ?? shift.starts) -
+          Date.parse(b.available_from ?? shift.starts) ||
+        a.name.localeCompare(b.name, "nl"),
+    );
+}
 export const labels = {
   yes: "Aanwezig",
   maybe: "Misschien",
