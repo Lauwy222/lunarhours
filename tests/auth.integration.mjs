@@ -412,6 +412,29 @@ test("agenda protects invitations, individual availability, revisions and cancel
   assert.ok((await action(a,"respond",{...response,revision:3})).error);
   assert.equal(sql(`select count(*) from private.agenda_history where event_id='${uuid(id)}'`),"5");
 });
+test("team mail is service-only, preserves answers and locks duplicate requests", async () => {
+ const id=randomUUID(), starts="2098-02-25T10:00:00Z",ends="2098-02-25T15:00:00Z";
+ const event={id,starts,ends,title:"Team",location:"",notes:"",category:"private",customer:"",guests:[aid]};
+ ok(await admin.rpc("agenda_action",{p_action:"create",p_data:event}));
+ ok(await a.rpc("agenda_action",{p_action:"respond",p_data:{id,revision:1,status:"yes",available_from:starts,available_to:ends}}));
+ const ask=(client,changes={})=>client.rpc("team_availability",{p_actor:adminId,p_event:id,p_revision:1,p_pending:false,p_confirm:null,...changes});
+ for(const client of [a,admin,adminAal1]) assert.ok((await ask(client)).error);
+ assert.ok((await ask(service,{p_actor:aid})).error);
+ const view=ok(await ask(service)), pending=ok(await ask(service,{p_pending:true}));
+ assert.equal(view.people.length,pending.people.length+1);
+ assert.ok(view.people.every(p=>!("email" in p)));
+ assert.ok(view.people.some(p=>p.added));
+ assert.ok((await ask(service,{p_confirm:pending.signature})).error);
+ const batches=await Promise.all([1,2].map(()=>ask(service,{p_confirm:view.signature})));
+ assert.equal(batches.filter(r=>!r.error).length,1);
+ assert.ok(batches.find(r=>!r.error).data.people.some(p=>p.id===bid&&p.email));
+ assert.equal((await ask(service,{p_revision:2})).error.message,"recent_request");
+ const entry=ok(await b.rpc("agenda_read",{p_from:starts,p_until:ends})).events.find(x=>x.id===id);
+ assert.equal(entry.guests.find(g=>g.user_id===aid).status,"yes");
+ ok(await b.rpc("agenda_action",{p_action:"respond",p_data:{id,revision:2,status:"maybe",available_from:starts,available_to:ends}}));
+ ok(await admin.rpc("agenda_action",{p_action:"cancel",p_data:{id,revision:2}}));
+ assert.equal((await ask(service,{p_revision:3})).error.message,"stale_event");
+});
 test("customer records, linked vehicles, reservations, actual usage and reversals", async () => {
   const rpc=(client,name)=>(p_action,p_data={})=>client.rpc(name,{p_action,p_data});
   const crm=rpc(admin,"crm"), act=rpc(admin,"agenda_action"), stock=rpc(admin,"workshop");

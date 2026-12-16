@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AppointmentStock } from "../components/AppointmentStock";
+import { TeamRequest } from "../components/TeamRequest";
 import { CustomerDesk, PendingChanges } from "../components/CustomerDesk";
 import { useAuth } from "../auth/AuthProvider";
 import { Empty, Loading, Notice, PageTitle, useLoad } from "../components/ui";
@@ -154,6 +155,13 @@ function ShiftCard({
                   </strong>
                 </div>
               ))}
+              {admin && !e.cancelled && !past && (
+                <TeamRequest
+                  key={e.id + ":" + e.revision}
+                  event={e}
+                  refresh={refresh}
+                />
+              )}
             </section>
             {!e.cancelled && me && !past && (
               <Respond

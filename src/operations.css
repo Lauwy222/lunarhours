@@ -127,13 +127,6 @@
   }
 }
 
-.reminder-preview {
-  border: 0;
-  border-radius: 12px;
-  width: 100%;
-  height: min(820px, 75vh);
-  background: #101014;
-}
 .ops-change button[aria-pressed="true"] {
   background: #132725;
   color: white;

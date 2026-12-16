@@ -1,5 +1,8 @@
 import { test, expect, vi, afterEach } from "vitest";
-import { message } from "../supabase/functions/booking-services/mail";
+import {
+  message,
+  teamMessage,
+} from "../supabase/functions/booking-services/mail";
 import {
   listDocuments,
   moneybird,
@@ -41,6 +44,21 @@ test("Nederlandse week- en dagmail bevatten alleen klantinformatie en een fragme
   expect(() =>
     message({ ...sample, email: "a@b.c,other@example.test" }),
   ).toThrow();
+});
+test("team mail links to the local shift without exposing notes or customer links", () => {
+  const shift = {
+    id: "fa9e935e-08c5-48bf-b19d-771b630950fb",
+    starts: "2027-07-14T22:30:00Z",
+    ends: "2027-07-15T04:30:00Z",
+    title: "geheim",
+  };
+  const mail = teamMessage(shift, "team@example.test");
+  expect(mail.text).toContain("day=2027-07-15&view=day&shift=" + shift.id);
+  expect(mail.text).toContain("00:30 tot 06:30");
+  expect(mail.html).toContain("Beschikbaarheid doorgeven");
+  expect(mail.html).not.toContain("geheim");
+  expect(mail.html).not.toContain("/afspraak#");
+  expect(() => teamMessage(shift, "a@example.test,b@example.test")).toThrow();
 });
 test.each(["invoice", "estimate"])(
   "Moneybird %s haalt nummer op en stuurt geen token naar de PDF-host",
