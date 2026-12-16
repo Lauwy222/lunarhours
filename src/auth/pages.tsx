@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../data/client";
 import { useAuth } from "./AuthProvider";
 import { passkeyError, supportsPasskeys } from "./passkeys";
@@ -7,7 +7,16 @@ import { Loading, Notice } from "../components/ui";
 
 import { offerAutofill } from "./devicePasskey";
 
+function useAgendaDestination() {
+  const [params] = useSearchParams();
+  const day = params.get("day") ?? "",
+    shift = params.get("shift") ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && /^[0-9a-f-]{36}$/.test(shift)
+    ? "/agenda?day=" + day + "&view=day&shift=" + shift
+    : "/";
+}
 export function Login() {
+  const destination = useAgendaDestination();
   const { session, loading } = useAuth();
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -104,7 +113,7 @@ export function Login() {
     }
   }
   if (loading) return <Loading />;
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={destination} replace />;
   return (
     <div className="login-page">
       <section className="login-story">
@@ -301,6 +310,7 @@ export function ResetPassword() {
   );
 }
 export function Mfa() {
+  const destination = useAgendaDestination();
   const { session, profile, aal, loading, refresh, logout } = useAuth();
   const [factor, setFactor] = useState(""),
     [qr, setQr] = useState(""),
@@ -355,13 +365,13 @@ export function Mfa() {
       setBusy(false);
     } else {
       await refresh();
-      navigate("/", { replace: true });
+      navigate(destination, { replace: true });
     }
   }
   if (loading || !ready) return <Loading />;
   if (!session) return <Navigate to="/login" replace />;
   if (profile?.role !== "admin" || aal === "aal2")
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   return (
     <div className="auth-card">
       <p className="eyebrow">EXTRA BEVEILIGING</p>

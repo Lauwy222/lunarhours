@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import nodemailer from "npm:nodemailer@10.6.7";
-import { message, sender, type Delivery } from "./mail.ts";
+import { message, sender, teamMessage, type Delivery } from "./mail.ts";
 import {
   listDocuments,
   moneybird,
@@ -139,6 +139,67 @@ async function dispatch(proof: string, probe: boolean) {
     smtp.close();
   }
 }
+async function availability(
+  actor: string,
+  d: { id: string; revision: number; pending: boolean; signature?: string },
+) {
+  if (!password) return json({ problem: "smtp" });
+  if (
+    typeof d.id !== "string" ||
+    !Number.isInteger(d.revision) ||
+    typeof d.pending !== "boolean" ||
+    (d.signature !== undefined &&
+      (typeof d.signature !== "string" || !/^[a-f0-9]{64}$/.test(d.signature)))
+  )
+    return json({}, 400);
+  const service = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const smtp = d.signature ? mailer() : null;
+  try {
+    if (smtp) {
+      try {
+        await smtp.verify();
+      } catch {
+        return json({ problem: "smtp" });
+      }
+    }
+    const { data, error } = await service.rpc("team_availability", {
+      p_actor: actor,
+      p_event: d.id,
+      p_revision: d.revision,
+      p_pending: d.pending,
+      p_confirm: d.signature ?? null,
+    });
+    if (error || !data)
+      return json({
+        problem: error?.message === "recent_request" ? "recent" : "stale",
+      });
+    if (!smtp)
+      return json({
+        signature: data.signature,
+        skipped: data.skipped,
+        people: data.people.map((p: { name: string; added: boolean }) => ({
+          name: p.name,
+          added: p.added,
+        })),
+      });
+    const failed: string[] = [];
+    let sent = 0;
+    for (const person of data.people) {
+      try {
+        const info = await smtp.sendMail(teamMessage(data, person.email));
+        if (!info.accepted?.length) throw new Error("Rejected");
+        sent++;
+      } catch {
+        failed.push(person.name);
+      }
+    }
+    return json({ sent, failed });
+  } finally {
+    smtp?.close();
+  }
+}
 Deno.serve(async (req) => {
   if (req.headers.has("origin") && req.headers.get("origin") !== origin)
     return json({}, 403);
@@ -177,6 +238,8 @@ Deno.serve(async (req) => {
       .single();
     if (profile.data?.role !== "admin" || !profile.data.is_active)
       return json({}, 403);
+    if (d.action === "availability")
+      return await availability(user.data.user.id, d);
     if (d.action === "verify" && password) {
       const smtp = mailer();
       try {

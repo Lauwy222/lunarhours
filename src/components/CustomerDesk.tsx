@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { message } from "../../supabase/functions/booking-services/mail";
+import { MailPreview } from "./MailPreview";
+import { customerCopy } from "../../supabase/functions/booking-services/mail";
 import { Link } from "react-router-dom";
 import { desk, connections, verifyMail } from "../data/bookings";
 import { appointmentUrl, type Appointment } from "../data/workshop";
@@ -246,14 +247,11 @@ function ReminderPreview({ event: e }: { event: Shift }) {
   const [days, setDays] = useState<1 | 7 | null>(null);
   const example =
     days &&
-    message({
-      id: "preview",
-      email: "preview@example.test",
+    customerCopy({
       days,
       starts: e.starts,
       title: e.title,
       work: e.customer_work ?? "",
-      token: "0".repeat(64),
     });
   return (
     <div className="ops-change">
@@ -273,21 +271,7 @@ function ReminderPreview({ event: e }: { event: Shift }) {
           </button>
         ))}
       </div>
-      {example && (
-        <>
-          <strong>{example.subject}</strong>
-          <small>
-            Voorbeeld zonder actieve links. Er wordt geen e-mail verzonden.
-          </small>
-          <iframe
-            className="reminder-preview"
-            title="Voorbeeld klantmail"
-            sandbox=""
-            referrerPolicy="no-referrer"
-            srcDoc={example.html.replace(/ href="[^"]*"/g, "")}
-          />
-        </>
-      )}
+      {example && <MailPreview copy={example} />}
     </div>
   );
 }

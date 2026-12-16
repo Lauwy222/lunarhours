@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { Loading, Notice } from "./ui";
 import { Avatar } from "./Avatar";
@@ -9,8 +9,14 @@ export function Guard({ admin = false }: { admin?: boolean }) {
   const { session, profile, aal, loading, failed, recovery, refresh, logout } =
     useAuth();
   const [error, setError] = useState("");
+  const location = useLocation();
+  const query =
+    location.pathname === "/agenda" &&
+    new URLSearchParams(location.search).has("shift")
+      ? location.search
+      : "";
   if (loading) return <Loading />;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return <Navigate to={"/login" + query} replace />;
   if (recovery) return <Navigate to="/reset-password" replace />;
   if (failed || !profile || !profile.is_active)
     return (
@@ -36,7 +42,7 @@ export function Guard({ admin = false }: { admin?: boolean }) {
       </div>
     );
   if (profile.role === "admin" && aal !== "aal2")
-    return <Navigate to="/mfa" replace />;
+    return <Navigate to={"/mfa" + query} replace />;
   if (admin && profile.role !== "admin") return <Navigate to="/" replace />;
   return <Outlet key={`${profile.id}-${profile.role}`} />;
 }
