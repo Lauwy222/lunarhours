@@ -28,6 +28,8 @@ export async function agendaAction(
   });
   if (error) {
     const messages: Record<string, string> = {
+      invalid_day:
+        "Kies voor elke extra werkdag een latere datum met geldige tijden.",
       fixed_booking: "De datum en tijd van een klantafspraak staan vast.",
       open_clock:
         "Er loopt nog een kloksessie op deze werkorder. Laat eerst iedereen uitklokken.",
@@ -36,7 +38,7 @@ export async function agendaAction(
       visit_not_started:
         "Je kunt deze afspraak vanaf de geplande starttijd afronden.",
       pending_changes:
-        "Behandel eerst het openstaande wijzigingsverzoek bij Klantherinneringen.",
+        "Behandel eerst het openstaande wijzigingsverzoek bij Klantmails.",
       closed_order: "Heropen de werkorder om wijzigingen aan te brengen.",
       order_mismatch:
         "De klant, auto en categorie moeten overeenkomen met de werkorder.",

@@ -66,7 +66,12 @@ function ShiftCard({
           {span(e.starts, e.ends)}
         </span>
         <span className="shift-title">
-          <strong>{e.title}</strong>
+          <strong>
+            {(e.day_count ?? 1) > 1 &&
+              "Dag " + e.day_number + " van " + e.day_count + " · "}
+            {e.day_task || e.title}
+          </strong>
+          {e.day_task && <small>{e.title}</small>}
           <small>
             {[
               e.vehicle ||
@@ -149,7 +154,28 @@ function ShiftCard({
               <p>{e.customer_work}</p>
             </div>
           )}
-          {admin && e.customer_id && open && (
+          {(e.day_count ?? 1) > 1 && e.visit_start && e.visit_end && (
+            <div className="crm-note">
+              <strong>Klantafspraak</strong> ·{" "}
+              {dateLabel(e.visit_start, "ccc d LLL HH:mm")} tot{" "}
+              {dateLabel(e.visit_end, "ccc d LLL HH:mm")}
+              {admin && e.visit_parent && (
+                <div>
+                  <Link
+                    to={
+                      "/agenda?view=day&day=" +
+                      local(e.visit_start).toISODate() +
+                      "&shift=" +
+                      e.visit_parent
+                    }
+                  >
+                    Klantmails en afspraak bekijken →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+          {admin && e.customer_id && !e.cancelled && !e.visit_parent && (
             <CustomerDesk
               key={e.id + ":" + e.revision}
               event={e}
@@ -243,10 +269,18 @@ function ShiftCard({
           {admin && open && (
             <div className="shift-buttons shift-admin">
               <button disabled={busy} onClick={edit}>
-                {e.customer_id ? "Werkzaamheden wijzigen" : "Wijzigen"}
+                {e.visit_parent
+                  ? "Werkdag wijzigen"
+                  : e.customer_id
+                    ? "Werkzaamheden wijzigen"
+                    : "Wijzigen"}
               </button>
               <button disabled={busy} className="danger" onClick={cancel}>
-                Afspraak annuleren
+                {e.visit_parent
+                  ? "Werkdag annuleren"
+                  : (e.day_count ?? 1) > 1
+                    ? "Alle werkdagen annuleren"
+                    : "Afspraak annuleren"}
               </button>
             </div>
           )}
@@ -268,7 +302,15 @@ function VisitActions({
   const [issue, setIssue] = useState("");
   const reopen = !!shift.completed;
   const tasks = shift.unfinished_tasks ?? 0;
-  const action = reopen ? "Afspraak heropenen" : "Afspraak afronden";
+  const partial =
+    !shift.visit_closed && (shift.day_number ?? 1) < (shift.day_count ?? 1);
+  const action = partial
+    ? reopen
+      ? "Werkdag heropenen"
+      : "Werkdag afronden"
+    : reopen
+      ? "Afspraak heropenen"
+      : "Afspraak afronden";
   async function save() {
     if (saving) return;
     setSaving(true);
@@ -281,9 +323,13 @@ function VisitActions({
         order_revision: shift.order_revision,
       });
       refresh(
-        reopen
-          ? "Afspraak heropend. De werkorder staat weer op Bezig."
-          : "Afspraak en werkorder afgerond.",
+        partial
+          ? reopen
+            ? "Werkdag heropend."
+            : "Werkdag afgerond. De werkorder blijft open."
+          : reopen
+            ? "Afspraak heropend. De werkorder staat weer op Bezig."
+            : "Afspraak en werkorder afgerond.",
       );
     } catch (error) {
       setIssue((error as Error).message);
@@ -296,14 +342,22 @@ function VisitActions({
     <section className="visit-actions" aria-label="Klantbezoek">
       <div>
         <strong>
-          {reopen ? "Klantbezoek afgerond" : "Klantbezoek afronden"}
+          {partial
+            ? reopen
+              ? "Werkdag afgerond"
+              : "Werkdag afronden"
+            : reopen
+              ? "Klantbezoek afgerond"
+              : "Klantbezoek afronden"}
         </strong>
         <p>
-          {reopen
-            ? "De werkorder is gesloten. Heropen de afspraak om verder te werken."
-            : "Controleer de uren en het materiaalverbruik. Je sluit ook de werkorder. Er wordt geen factuur verstuurd."}
+          {partial
+            ? "Dit geldt alleen voor deze werkdag. De andere werkdagen en de werkorder blijven open."
+            : reopen
+              ? "De werkorder is gesloten. Heropen de afspraak om verder te werken."
+              : "Controleer de uren en het materiaalverbruik. Je sluit ook de werkorder. Er wordt geen factuur verstuurd."}
         </p>
-        {!reopen && tasks > 0 && (
+        {!partial && !reopen && tasks > 0 && (
           <p className="visit-warning">
             {tasks === 1
               ? "Er staat nog 1 taak open."
@@ -316,9 +370,11 @@ function VisitActions({
       {confirming ? (
         <div className="shift-buttons">
           <strong>
-            {reopen
-              ? "Weer op Bezig zetten?"
-              : "Afspraak en werkorder afsluiten?"}
+            {partial
+              ? action + "?"
+              : reopen
+                ? "Weer op Bezig zetten?"
+                : "Afspraak en werkorder afsluiten?"}
           </strong>
           <button
             className="primary"
@@ -424,9 +480,13 @@ export function Agenda() {
   function cancel(e: Shift) {
     if (
       !window.confirm(
-        "Afspraak ‘" +
-          e.title +
-          "' annuleren? Alle genodigden zien de annulering. Een open klantwerkorder wordt ook geannuleerd en herinneringen stoppen.",
+        e.visit_parent
+          ? "Alleen deze werkdag annuleren? Controleer daarna de ophaaltijd en informeer de klant."
+          : (e.day_count ?? 1) > 1
+            ? "Deze afspraak met alle werkdagen en de werkorder annuleren? De herinneringen stoppen."
+            : "Afspraak ‘" +
+              e.title +
+              "' annuleren? Alle genodigden zien de annulering. Een open klantwerkorder wordt ook geannuleerd en herinneringen stoppen.",
       )
     )
       return;

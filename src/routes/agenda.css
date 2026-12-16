@@ -394,3 +394,39 @@
     text-align: left;
   }
 }
+
+.day-plan {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #f4f6f1;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.day-plan .day-block {
+  background: #fff;
+  border: 1px solid #dfead5;
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.day-plan small,
+.mail-history small {
+  line-height: 1.55;
+  color: #42564b;
+}
+.day-plan .day-block input:not([type="checkbox"]) {
+  max-width: 100%;
+  min-width: 0;
+}
+.day-plan .form-row label {
+  min-width: 0;
+}
+.mail-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mail-history p {
+  font-size: 13px;
+  margin: 8px 0;
+}

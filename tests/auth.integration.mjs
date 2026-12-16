@@ -746,6 +746,43 @@ test("bookings, protected PDF files, reminder timing, change links and admin rev
  assert.equal((await getVisit()).completed,false);
  assert.equal(ok(await jobs(admin,"detail",{id:oid})).status,"working");
  assert.ok((await getVisit()).guests.some(g=>g.user_id===aid&&g.status==="yes"));
+
+ const root=randomUUID(), days=[
+   {title:"Sterren leggen",starts:"2098-04-03T08:00:00Z",ends:"2098-04-03T16:00:00Z",guests:[bid]},
+   {title:"Installatie",starts:"2098-04-04T08:00:00Z",ends:"2098-04-04T14:00:00Z",guests:[aid,bid]}
+ ];
+ const booking={...event,id:root,day_task:"Interieur eruit",starts:"2098-04-02T08:00:00Z",ends:"2098-04-02T16:00:00Z",extra_days:days};
+ assert.ok((await act("create",{...booking,extra_days:[days[1],days[0]]})).error);
+ ok(await act("create",booking));
+ const plan=async client=>ok(await client.rpc("agenda_read",{p_from:"2098-04-02T00:00:00Z",p_until:"2098-04-05T00:00:00Z"})).events;
+ const shifts=await plan(admin);
+ assert.equal(shifts.length,3);assert.equal((await plan(b)).length,2);
+ assert.deepEqual(shifts.map(x=>x.day_number),[1,2,3]);
+ assert.equal(new Set(shifts.map(x=>x.work_order_id)).size,1);
+ assert.equal(Date.parse(shifts[0].visit_end),Date.parse(days[1].ends));
+ assert.deepEqual(shifts.map(x=>x.reminders),[true,false,false]);
+ assert.equal(ok(await jobs(admin,"detail",{id:shifts[0].work_order_id})).planned_minutes,22*60);
+ const second=shifts[1];
+ ok(await b.rpc("agenda_action",{p_action:"respond",p_data:{id:second.id,revision:1,status:"yes",available_from:second.starts,available_to:second.ends}}));
+ assert.equal((await plan(b))[1].guests.find(g=>g.user_id===bid).status,"pending");
+ const req={p_actor:adminId,p_event:root,p_revision:shifts[0].revision,p_request:randomUUID(),p_email:customer.email,p_result:null};
+ for(const client of [anon,admin,a])assert.ok((await client.rpc("manual_booking_mail",req)).error);
+ assert.ok((await service.rpc("manual_booking_mail",{...req,p_email:"wrong@example.test"})).error);
+ const outgoing=ok(await service.rpc("manual_booking_mail",req));
+ assert.equal(Date.parse(outgoing.ends),Date.parse(days[1].ends));
+ assert.equal(outgoing.title,event.title);
+ assert.equal(ok(await link(null,outgoing.token)).ends,outgoing.ends);
+ assert.equal(ok(await service.rpc("manual_booking_mail",{...req,p_result:"sent"})),true);
+ assert.ok((await service.rpc("manual_booking_mail",{...req,p_request:randomUUID()})).error);
+ assert.equal(ok(await desk(admin,"detail",{id:root})).deliveries[0].status,"sent");
+ assert.equal(sql(`select count(*) from private.reminder_due('2098-04-02 10:00'::timestamp at time zone 'Europe/Amsterdam') where eid='${uuid(second.id)}'`),"0");
+ ok(await act("edit",{...days[0],category:"customer",id:second.id,revision:1,title:"Draad trekken",location:"Werkplaats",notes:""}));
+ assert.equal(ok(await jobs(admin,"detail",{id:shifts[0].work_order_id})).title,event.title);
+ ok(await act("cancel",{id:second.id,revision:2}));
+ const remaining=(await plan(admin)).filter(x=>!x.cancelled);
+ assert.equal(remaining.length,2);
+ ok(await act("cancel",{id:root,revision:remaining[0].revision}));
+ assert.ok((await plan(admin)).every(x=>x.cancelled));
 });
 
 test("own account settings rotate password and request confirmed email change", async () => {

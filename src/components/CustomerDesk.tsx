@@ -1,8 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { MailPreview } from "./MailPreview";
-import { customerCopy } from "../../supabase/functions/booking-services/mail";
 import { Link } from "react-router-dom";
-import { desk, connections, verifyMail } from "../data/bookings";
+import { desk, connections, sendBooking } from "../data/bookings";
 import { appointmentUrl, type Appointment } from "../data/workshop";
 import { local } from "../lib/time";
 import { dateLabel, type Shift } from "../lib/agenda";
@@ -19,33 +17,6 @@ type Detail = {
   }[];
 };
 export function PendingChanges() {
-  const [testing, setTesting] = useState(false),
-    [status, setStatus] = useState(""),
-    [failed, setFailed] = useState(false);
-  async function verify() {
-    setTesting(true);
-    setStatus("");
-    try {
-      const r = await verifyMail();
-      setFailed(!r.verified);
-      setStatus(
-        r.verified
-          ? "Verbinding met de mailserver bevestigd. Er is geen mail verzonden."
-          : "Aanmelden bij de mailserver mislukt" +
-              (r.smtpStatus ? " (" + r.smtpStatus + ")" : "") +
-              (r.hint === "browser"
-                ? ". Log via je browser in bij Google en controleer de beveiligingsmeldingen."
-                : r.hint === "app_password"
-                  ? ". Google vraagt om een appwachtwoord voor de inlogmailbox."
-                  : ". Controleer de mailbox en het appwachtwoord."),
-      );
-    } catch (e) {
-      setFailed(true);
-      setStatus((e as Error).message);
-    } finally {
-      setTesting(false);
-    }
-  }
   const pending = useLoad(
     () => desk<(Appointment & { customer: string })[]>("pending"),
     [],
@@ -61,17 +32,6 @@ export function PendingChanges() {
           </button>
         </Notice>
       )}
-      {services.data?.mail && (
-        <button
-          type="button"
-          className="text-button"
-          disabled={testing}
-          onClick={verify}
-        >
-          {testing ? "Controleren…" : "Mailverbinding testen zonder verzending"}
-        </button>
-      )}
-      <Notice error={failed}>{status}</Notice>
       {services.error ? (
         <Notice error>Klantmail kan niet worden gecontroleerd.</Notice>
       ) : (
@@ -107,6 +67,39 @@ export function CustomerDesk({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const data = detail.data;
+  const [notice, setNotice] = useState("");
+  const period =
+    dateLabel(e.starts, "cccc d LLLL yyyy HH:mm") +
+    " – " +
+    dateLabel(e.visit_end ?? e.ends, "cccc d LLLL yyyy HH:mm");
+  async function send() {
+    if (
+      !data?.email ||
+      busy ||
+      !window.confirm(
+        "Afspraakmail naar " +
+          data.email +
+          " versturen?\n" +
+          e.title +
+          "\n" +
+          period +
+          "\nDe geplande herinneringen blijven staan.",
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await sendBooking(e.id, e.revision, data.email, crypto.randomUUID());
+      setNotice("Afspraakmail verzonden naar " + data.email + ".");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+      detail.reload();
+    }
+  }
   async function review(request: string, form?: FormEvent<HTMLFormElement>) {
     form?.preventDefault();
     if (
@@ -138,7 +131,22 @@ export function CustomerDesk({
   }
   return (
     <section className="crm-note ops-change">
-      <h3>Klantherinneringen</h3>
+      <div className="agenda-line">
+        <h3>Klantmails</h3>
+        {data && (
+          <span
+            className={
+              "shift-status " +
+              (data.deliveries.some((m) => m.status === "sent") ? "yes" : "")
+            }
+          >
+            {data.deliveries.some((m) => m.status === "sent")
+              ? "✓ Mail verstuurd"
+              : "Nog geen mail bevestigd"}
+          </span>
+        )}
+      </div>
+      <Notice>{notice}</Notice>
       {detail.error && (
         <Notice error>
           De herinneringen en verzoeken voor deze afspraak konden niet worden
@@ -171,7 +179,7 @@ export function CustomerDesk({
                 {day.toFormat("dd-MM-yyyy HH:mm")} ·{" "}
                 {mail
                   ? mail.status === "sent"
-                    ? "Aangeboden aan mailserver"
+                    ? "✓ Verstuurd"
                     : mail.status === "uncertain"
                       ? "Controleer verzending"
                       : "In behandeling"
@@ -183,7 +191,50 @@ export function CustomerDesk({
               </small>
             );
           })}
-          <ReminderPreview event={e} />
+          <div className="agenda-line">
+            <details className="mail-history">
+              <summary>Mailgeschiedenis ({data.deliveries.length})</summary>
+              {!data.deliveries.length && <p>Nog geen verzendpogingen.</p>}
+              {[...data.deliveries]
+                .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
+                .map((m, index) => (
+                  <p key={m.created + index}>
+                    <strong>
+                      {m.days === 7
+                        ? "Weekmail"
+                        : m.days === 1
+                          ? "Dagmail"
+                          : "Handmatig"}
+                    </strong>{" "}
+                    · {dateLabel(m.created, "dd-MM-yyyy HH:mm")} ·{" "}
+                    {m.status === "sent"
+                      ? "✓ Verstuurd"
+                      : m.status === "uncertain" ||
+                          Date.parse(m.created) < Date.now() - 120000
+                        ? "Niet bevestigd"
+                        : "In behandeling"}
+                  </p>
+                ))}
+              <small>
+                Een vinkje betekent dat de mailserver het bericht heeft
+                geaccepteerd.
+              </small>
+            </details>
+            {data.email &&
+              e.reminders !== false &&
+              !e.completed &&
+              Date.parse(e.starts) > Date.now() && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void send()}
+                >
+                  {data.deliveries.length
+                    ? "Opnieuw versturen"
+                    : "Afspraakmail versturen"}
+                </button>
+              )}
+          </div>
           {data.requests.map((q) => (
             <article className="taskline" key={q.id}>
               <strong>
@@ -197,7 +248,7 @@ export function CustomerDesk({
                 }
               </strong>
               <p>{q.message}</p>
-              {q.status === "pending" && (
+              {!e.completed && q.status === "pending" && (
                 <form className="ops-change" onSubmit={(f) => review(q.id, f)}>
                   <label>
                     Definitieve werkzaamheden
@@ -240,38 +291,5 @@ export function CustomerDesk({
         </>
       )}
     </section>
-  );
-}
-
-function ReminderPreview({ event: e }: { event: Shift }) {
-  const [days, setDays] = useState<1 | 7 | null>(null);
-  const example =
-    days &&
-    customerCopy({
-      days,
-      starts: e.starts,
-      title: e.title,
-      work: e.customer_work ?? "",
-    });
-  return (
-    <div className="ops-change">
-      <div className="opline">
-        {([7, 1] as const).map((n) => (
-          <button
-            type="button"
-            key={n}
-            aria-pressed={days === n}
-            onClick={() => setDays(days === n ? null : n)}
-          >
-            {days === n
-              ? "Voorbeeld sluiten"
-              : n === 7
-                ? "Voorbeeld weekmail"
-                : "Voorbeeld dagmail"}
-          </button>
-        ))}
-      </div>
-      {example && <MailPreview copy={example} />}
-    </div>
   );
 }

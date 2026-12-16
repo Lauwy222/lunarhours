@@ -293,24 +293,30 @@ function CustomerPage({ id, event }: { id: string; event: string | null }) {
       <h2>{admin ? "Alle afspraken" : "Jouw afspraak"}</h2>
       <section className="panel crm-list">
         {!events.length && <Empty>Nog geen afspraken.</Empty>}
-        {events.map((e) => {
-          const car = vehicles.find((v) => v.id === e.vehicle_id);
-          return (
-            <Link key={e.id} className="crm-row" to={appointmentUrl(e)}>
-              <span>
-                <strong>{dateLabel(e.starts, "d LLL yyyy")}</strong>
-                <small>{span(e.starts, e.ends)}</small>
-              </span>
-              <span>
-                {e.cancelled ? "Geannuleerd · " : e.completed ? "Afgerond · " : ""}
-                {e.title}
-                <small>{car && carName(car)}</small>
-              </span>
-              <span>{e.customer_brief}</span>
-              <span>→</span>
-            </Link>
-          );
-        })}
+        {events
+          .filter((e) => !admin || !e.visit_parent)
+          .map((e) => {
+            const car = vehicles.find((v) => v.id === e.vehicle_id);
+            return (
+              <Link key={e.id} className="crm-row" to={appointmentUrl(e)}>
+                <span>
+                  <strong>{dateLabel(e.starts, "d LLL yyyy")}</strong>
+                  <small>{span(e.starts, e.visit_end ?? e.ends)}</small>
+                </span>
+                <span>
+                  {e.cancelled
+                    ? "Geannuleerd · "
+                    : (e.visit_closed ?? e.completed)
+                      ? "Afgerond · "
+                      : ""}
+                  {e.title}
+                  <small>{car && carName(car)}</small>
+                </span>
+                <span>{e.customer_brief}</span>
+                <span>→</span>
+              </Link>
+            );
+          })}
       </section>
       {edit === "customer" ? (
         <CustomerEditor

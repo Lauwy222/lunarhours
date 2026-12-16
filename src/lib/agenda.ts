@@ -31,6 +31,13 @@ export type Shift = {
   owner_id: string | null;
   cancelled: boolean;
   completed?: boolean;
+  visit_parent?: string | null;
+  day_task?: string;
+  visit_start?: string;
+  visit_end?: string;
+  day_count?: number;
+  day_number?: number;
+  visit_closed?: boolean;
   order_revision?: number;
   unfinished_tasks?: number;
   guests: Guest[];
