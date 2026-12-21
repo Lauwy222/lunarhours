@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { tasks, closed, saveOrder, priorities } from "../data/orders";
+import {
+  tasks,
+  closed,
+  saveOrder,
+  priorities,
+  assigned,
+  canTick,
+} from "../data/orders";
 import { useAuth } from "../auth/AuthProvider";
 import { PageTitle, Notice, Empty, Loading, useLoad } from "../components/ui";
 import { today } from "../lib/time";
@@ -15,10 +22,14 @@ export default function Tasks() {
     [busy, setBusy] = useState(false);
   const people = new Map<string, string>([[profile!.id, "Mijn taken"]]);
   for (const task of state.data ?? [])
-    if (task.assignee && task.assignee !== profile!.id)
-      people.set(task.assignee, task.person ?? "Teamlid");
+    assigned(task).forEach((id, i) => {
+      if (id !== profile!.id)
+        people.set(id, task.names?.[i] ?? task.person ?? "Teamlid");
+    });
   const team = (state.data ?? []).filter(
-    (t) => person === "all" || (t.assignee ?? "free") === person,
+    (t) =>
+      person === "all" ||
+      (person === "free" ? !assigned(t).length : assigned(t).includes(person)),
   );
   const done = team.filter((t) => t.done).length;
   const rows = team.filter(
@@ -107,7 +118,7 @@ export default function Tasks() {
                   disabled={
                     busy ||
                     closed(t.status) ||
-                    (!!t.assignee && !admin && t.assignee !== profile!.id)
+                    (!admin && !canTick(t, profile!.id))
                   }
                   onChange={() => toggle(t.id, t.revision, t.index)}
                 />

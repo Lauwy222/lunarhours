@@ -13,9 +13,11 @@ import { OrderPhotos } from "../components/OrderPhotos";
 import { OrderDocuments } from "../components/OrderDocuments";
 import { PriceLookup } from "../components/Moneybird";
 import { profiles } from "../data/queries";
+import { AssignPeople, TaskTemplates } from "../components/TaskTemplates";
 import { appointmentUrl } from "../data/workshop";
 import {
   cents,
+  canTick,
   priorities,
   type Task,
   closed,
@@ -408,6 +410,7 @@ function Editor({ job, close }: { job?: Order; close?: () => void }) {
 
 const actionNames: Record<string, string> = {
   create: "Aangemaakt",
+  apply_template: "Checklist toegevoegd",
   update: "Bijgewerkt",
   task: "Taak toegevoegd",
   assign: "Taak of toewijzing bijgewerkt",
@@ -438,7 +441,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
             void change(index == null ? "task" : "assign", {
               ...(index == null ? {} : { index }),
               label: field("label"),
-              assignee: field("assignee"),
+              assignees: form.getAll("assignee").map(String),
               priority: field("priority"),
               due: field("due"),
               notes: field("notes"),
@@ -456,20 +459,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
             defaultValue={t?.label}
           />
         </label>
-        <label>
-          Toewijzen aan
-          <select name="assignee" defaultValue={t?.assignee ?? ""}>
-            <option value="">Hele werkorderteam</option>
-            {people.data
-              ?.filter((p) => p.is_active || p.id === t?.assignee)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name}
-                  {!p.is_active ? " (inactief)" : ""}
-                </option>
-              ))}
-          </select>
-        </label>
+        <AssignPeople people={people.data ?? []} task={t} />
         <label>
           Prioriteit
           <select name="priority" defaultValue={t?.priority ?? "normal"}>
@@ -495,8 +485,8 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
     );
   }
   async function change(
-    action: "task" | "assign" | "toggle" | "remove" | "link",
-    extra: Record<string, string | number>,
+    action: "task" | "assign" | "toggle" | "remove" | "link" | "apply_template",
+    extra: Record<string, string | number | string[]>,
   ) {
     if (!job || busy) return;
     setBusy(true);
@@ -611,6 +601,17 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
               aria-label="Afgeronde taken"
             />
           )}
+          {admin && !finished && people.data && (
+            <TaskTemplates
+              key={job.id}
+              tasks={job.tasks}
+              people={people.data}
+              busy={busy}
+              apply={(steps, assignees) =>
+                void change("apply_template", { steps, assignees })
+              }
+            />
+          )}
           {!job.tasks.length && <p className="muted">Nog geen taken.</p>}
           {job.tasks.map((t, index) => (
             <div key={index} className="taskline">
@@ -618,9 +619,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
                 <label>
                   <input
                     disabled={
-                      busy ||
-                      finished ||
-                      (!admin && !!t.assignee && t.assignee !== viewer)
+                      busy || finished || (!admin && !canTick(t, viewer))
                     }
                     type="checkbox"
                     checked={t.done}

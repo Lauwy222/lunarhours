@@ -79,6 +79,11 @@ export function findOrders(rows: OrderRow[], query: string, status: string) {
   );
 }
 const errors: Record<string, string> = {
+  invalid_template:
+    "Kies een naam en 1 tot 100 stappen van maximaal 200 tekens.",
+  stale_template: "Dit sjabloon is gewijzigd. Laad de werkorder opnieuw.",
+  duplicate_template: "Er bestaat al een sjabloon met deze naam.",
+  too_many_tasks: "Er passen maximaal 100 taken op een werkorder.",
   visit_not_started:
     "Je kunt deze klantafspraak vanaf de geplande starttijd afronden.",
   pending_changes:
@@ -112,11 +117,22 @@ export const orders = (customer?: string) =>
 export const order = (id: string) => call<Order>("detail", { id });
 export const saveOrder = (
   action:
-    "create" | "update" | "link" | "task" | "toggle" | "remove" | "assign",
+    | "create"
+    | "update"
+    | "link"
+    | "task"
+    | "toggle"
+    | "remove"
+    | "assign"
+    | "save_template"
+    | "delete_template"
+    | "apply_template",
   payload: Json,
 ) => call<string>(action, payload);
 export const priorities = { high: "Hoog", normal: "Normaal", low: "Laag" };
 export type Task = {
+  assignees?: string[];
+  names?: string[];
   label: string;
   done: boolean;
   assignee?: string | null;
@@ -125,6 +141,20 @@ export type Task = {
   notes?: string;
   priority?: keyof typeof priorities;
 };
+export type TaskTemplate = {
+  id: string;
+  name: string;
+  revision: number;
+  steps: string[];
+};
+export const taskTemplates = () => call<TaskTemplate[]>("templates", {});
+export function assigned(t?: Task) {
+  return t?.assignees ?? (t?.assignee ? [t.assignee] : []);
+}
+export function canTick(t: Task, user?: string) {
+  const ids = assigned(t);
+  return !ids.length || (!!user && ids.includes(user));
+}
 export const tasks = () =>
   call<
     (Task &
