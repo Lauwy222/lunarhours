@@ -30,8 +30,12 @@ it("has a private release note for the live marker and appends a version for eac
     !process.env.GITHUB_EVENT_PATH
   )
     return;
-  const base = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"))
-    .pull_request.base.sha;
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const base = event.pull_request.base.sha;
+  // The PR number resolves to the merged change even before its final SHA exists.
+  const version = versions.at(-1)!;
+  const entry = sql.split("('" + version + "',")[1];
+  expect(entry?.trimStart().split(",")[0].trim()).toBe(String(event.number));
   expect(base).toMatch(/^[a-f0-9]{40}$/);
   execFileSync("git", [
     "fetch",
