@@ -341,6 +341,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      platform_feed: { Args: Record<never, never>; Returns: Json };
+      mcp_account: { Args: {act:string}; Returns: Json };
       orders: { Args: { p_action: string; p_data: Json }; Returns: Json };
       operations: { Args: { p_action: string; p_data: Json }; Returns: Json };
       customer_desk: { Args: { act: string; d: Json }; Returns: Json };

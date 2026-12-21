@@ -14,7 +14,8 @@ export function Guard({ admin = false }: { admin?: boolean }) {
     location.pathname === "/agenda" &&
     new URLSearchParams(location.search).has("shift")
       ? location.search
-      : "";
+      : location.pathname === "/updates" ? "?destination=updates"
+      : location.pathname === "/connect" ? "?connect="+encodeURIComponent(location.search) : "";
   if (loading) return <Loading />;
   if (!session) return <Navigate to={"/login" + query} replace />;
   if (recovery) return <Navigate to="/reset-password" replace />;
@@ -77,6 +78,9 @@ export function Shell() {
           </NavLink>
           <NavLink to="/stock">
             ▤ <span>Garagevoorraad</span>
+          </NavLink>
+          <NavLink to="/updates">
+            ✦ <span>Updates</span>
           </NavLink>
           {admin && (
             <>

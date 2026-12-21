@@ -106,6 +106,33 @@ export function teamMessage(d: Session, email: string) {
     d.id;
   return renderMail({ id: crypto.randomUUID(), email }, teamCopy(d), link);
 }
+export type PlatformMail = {
+  id: string;
+  email: string;
+  title: string;
+  changes: string[];
+  version: string;
+};
+export function updateMessage(row: PlatformMail) {
+  return renderMail(
+    row,
+    {
+      subject: "Lunar Hours · " + row.title,
+      label: "Teamportaal",
+      heading: row.title,
+      intro: "Hoi team, versie ",
+      when: row.version,
+      suffix: " staat live.",
+      section: "Wat is er veranderd?",
+      title: "",
+      work: row.changes.map((line) => "• " + line).join("\n\n"),
+      details: "In het portaal kun je ook eerdere updates teruglezen.",
+      button: "Alle updates bekijken",
+      note: "Je ontvangt deze mail als actief teamlid van Lunar Customs. Log in met je eigen account om de updates te bekijken.",
+    },
+    "https://hrs.lunarcustoms.com/updates",
+  );
+}
 function renderMail(
   d: Pick<Delivery, "id" | "email">,
   copy: ReturnType<typeof customerCopy>,

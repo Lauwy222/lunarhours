@@ -13,6 +13,8 @@ import "./operations.css";
 const Finance = lazy(() => import("./routes/Finance"));
 const Purchasing = lazy(() => import("./routes/Purchasing"));
 const Tasks = lazy(() => import("./routes/Tasks"));
+const Updates = lazy(() => import("./routes/Updates"));
+const Connect = lazy(() => import("./routes/Connect"));
 const CustomerChange = lazy(() => import("./routes/CustomerChange"));
 
 const Hours = lazy(() =>
@@ -76,6 +78,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route path="/agenda" element={<Agenda />} />
                   <Route path="/orders" element={<Orders />} />
                   <Route path="/tasks" element={<Tasks />} />
+                  <Route path="/updates" element={<Updates />} />
+                  <Route path="/connect" element={<Connect />} />
                   <Route path="/orders/:id" element={<Orders />} />
                   <Route path="/customers/:id" element={<Customers />} />
                   <Route path="/entries/new" element={<EntryEditor />} />
