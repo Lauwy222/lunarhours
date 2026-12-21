@@ -127,25 +127,10 @@ begin
 end $$;
 revoke all on function private.mcp_write(text,jsonb) from public,anon,authenticated,service_role;
 
--- SET clauses restore the caller's context on exit, including errors and early returns.
-create or replace function private.mcp_query(proof text,tool text,args jsonb) returns jsonb
-language plpgsql volatile security definer set search_path=''
-set "request.jwt.claims"='' set "request.jwt.claim"='' set "request.jwt.claim.sub"='' as $$
-declare access_row private.mcp_access; from_day date; to_day date; term text; page int; rows_out jsonb;
+-- Read only visible records, returning a fixed projection.
+create function private.mcp_read(tool text,args jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare from_day date; to_day date; term text; page int; rows_out jsonb;
 begin
- select x.* into access_row from private.mcp_access x join public.profiles p on p.id=x.actor
-   join auth.users u on u.id=p.id where x.proof_hash=private.fingerprint(proof) and x.expires>now()
-   and p.role::text=x.granted_role and p.is_active and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
-   for share of p,x;
- if not found then raise exception 'invalid_grant' using errcode='42501'; end if;
- perform set_config('request.jwt.claims',jsonb_build_object('sub',access_row.actor,
-   'role','authenticated','aal',access_row.granted_aal)::text,true);
- if private.active_user() is not true then raise exception 'invalid_grant' using errcode='42501'; end if;
- if jsonb_typeof(args) is distinct from 'object' or tool is null then raise exception 'invalid_input'; end if;
- if tool not in ('agenda','werkorders','voorraad') then
-   if not access_row.can_write then raise exception 'access_denied' using errcode='42501'; end if;
-   return private.mcp_write(tool,args);
- end if;
  term:=lower(btrim(coalesce(args->>'zoek','')));
  page:=coalesce((args->>'pagina')::int,1);
  if length(term)>100 or page not between 1 and 1000 then raise exception 'invalid_filter'; end if;
@@ -195,6 +180,33 @@ begin
  else raise exception 'invalid_tool'; end if;
  return jsonb_build_object('tijdzone','Europe/Amsterdam','pagina',page,'meer',jsonb_array_length(rows_out)>50,
    'resultaten',case when jsonb_array_length(rows_out)>50 then rows_out-50 else rows_out end);
+end $$;
+revoke all on function private.mcp_read(text,jsonb) from public,anon,authenticated,service_role;
+
+-- The service supplies only the opaque grant. Restore PostgREST context on success.
+-- On error PostgreSQL rolls back the transaction-local setting with the statement.
+create or replace function private.mcp_query(proof text,tool text,args jsonb) returns jsonb
+language plpgsql volatile security definer set search_path=''
+as $
+declare access_row private.mcp_access; result jsonb;
+ original_claims text:=current_setting('request.jwt.claims',true);
+begin
+ select x.* into access_row from private.mcp_access x join public.profiles p on p.id=x.actor
+   join auth.users u on u.id=p.id where x.proof_hash=private.fingerprint(proof) and x.expires>now()
+   and p.role::text=x.granted_role and p.is_active and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
+   for share of p,x;
+ if not found then raise exception 'invalid_grant' using errcode='42501'; end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',access_row.actor,
+   'role','authenticated','aal',access_row.granted_aal)::text,true);
+ if auth.uid() is distinct from access_row.actor or private.active_user() is not true then raise exception 'invalid_grant' using errcode='42501'; end if;
+ if jsonb_typeof(args) is distinct from 'object' or tool is null then raise exception 'invalid_input'; end if;
+ if tool in ('agenda','werkorders','voorraad') then
+   result:=private.mcp_read(tool,args);
+ elsif access_row.can_write then
+   result:=private.mcp_write(tool,args);
+ else raise exception 'access_denied' using errcode='42501'; end if;
+ perform set_config('request.jwt.claims',coalesce(original_claims,''),true);
+ return result;
 end $$;
 alter function public.mcp_query(text,text,jsonb) volatile;
 
