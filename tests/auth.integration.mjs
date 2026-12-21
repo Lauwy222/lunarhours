@@ -972,3 +972,24 @@ test("MCP is read-only, scoped to active MFA administrators and revocable",async
  ok(await admin.rpc("mcp_account",{act:"revoke"}));
  assert.ok((await call("agenda")).error);
 });
+
+test("all historical changes stay private and outside the team mail queue",async()=>{
+ const rows=ok(await admin.rpc("platform_feed"));
+ const team=ok(await b.rpc("platform_feed"));
+ const history=rows.filter(row=>row.archived);
+ assert.equal(history.length,20);
+ assert.ok(history.every(row=>!row.mail && row.commits.length>0));
+ assert.ok(team.every(row=>row.mail===undefined));
+ assert.equal(team.filter(row=>row.github_pr===47).length,1);
+ assert.equal(rows.find(row=>row.github_pr===47).mail.sent,2);
+ assert.ok(!rows.some(row=>row.version==="2026-12-21.2"));
+ assert.deepEqual(rows.map(row=>row.published),rows.map(row=>row.published).sort((a,b)=>Date.parse(b)-Date.parse(a)));
+ const sources=rows.flatMap(row=>row.commits.map(c=>c.sha));
+ assert.equal(sources.length,54);
+ assert.equal(new Set(sources).size,54);
+ assert.ok(sources.includes("231ebf55ac901f44796b435dbef731e9bc5d3798"));
+ assert.ok(sources.some(s=>s.startsWith("a7aa7db")));
+ assert.equal(sql("select count(*) from private.update_mail where version like 'github-%'"),"0");
+ assert.equal(sql("select has_table_privilege('authenticated','private.github_history','select')"),"f");
+ assert.equal(sql("select has_function_privilege('authenticated','private.platform_feed_before_history()','execute')"),"f");
+});

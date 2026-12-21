@@ -35,10 +35,82 @@
 .release-card li::marker {
   color: #5d8240;
 }
-.release-card small {
+.release-card > small {
   display: block;
   color: #526357;
   border-top: 1px solid #e1e6df;
   padding-top: 16px;
   margin-top: 18px;
+}
+.release-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+  gap: 14px;
+}
+.release-search label {
+  min-width: 0;
+}
+.release-card header a {
+  margin-left: auto;
+}
+.release-count,
+.release-sources small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #526357;
+}
+.release-count {
+  margin: 12px 0;
+}
+.release-card a {
+  color: #1b503f;
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+.release-sources {
+  border-top: 1px solid #e1e6df;
+  margin-top: 18px;
+}
+.release-sources summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 16px 0 2px;
+  color: #254d40;
+}
+.release-sources ol {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.release-sources li {
+  background: #f5f7f1;
+  border-radius: 9px;
+  padding: 12px 16px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.release-sources small {
+  margin-top: 5px;
+}
+.release-sources small a {
+  font-family: monospace;
+}
+.release-sources p {
+  color: #526357;
+  font-size: 12px;
+  margin: 8px 0;
+}
+@media (max-width: 560px) {
+  .release-search {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .release-card header a {
+    margin-left: 0;
+  }
 }

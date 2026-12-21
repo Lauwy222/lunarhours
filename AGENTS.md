@@ -5,7 +5,8 @@ Je werkt aan LUNARHRS. Dit project gebruikt eigen instructies, mogelijkheden en 
 ## Teamupdates bij iedere publicatie
 
 - Voeg per platformupdate één nieuw, uniek versienummer achteraan toe in `public/platform-versions.json` (JJJJ-MM-DD.volgnummer). Laat oudere nummers staan.
-- Voeg in dezelfde PR een Supabase-migratie toe met `insert into private.platform_updates(version,title,changes) values ('JJJJ-MM-DD.1','Titel',array['Wijziging voor het team']);`. Beschrijf alle gebruikerswijzigingen in gewoon Nederlands, met waar de functie te vinden is. Geen persoonsgegevens, sleutels of interne logs.
+- Voeg in dezelfde PR een Supabase-migratie toe met `insert into private.platform_updates(version,github_pr,title,changes) values ('JJJJ-MM-DD.1',123,'Titel',array['Wijziging voor het team']);`. Gebruik het werkelijke GitHub PR-nummer in plaats van 123 en controleer dit na het openen van de PR. Beschrijf alle gebruikerswijzigingen in gewoon Nederlands, met waar de functie te vinden is. Geen persoonsgegevens, sleutels of interne logs.
+- Laat de historische import in private.github_history intact. Oude commits en samengevoegde PR's zijn daar gegroepeerd zonder losse mails. Gebruik voor nieuwe versies de gekoppelde PR, nooit een aparte mail per commit.
 - Pas de migratie na geslaagde tests toe vóór de livegang. De taak team-platform-updates publiceert na herkenning van de versie op hrs.lunarcustoms.com en mailt elk actief bevestigd teamlid afzonderlijk. Verstuur geen tweede handmatige mail. Verifieer de liveversie, het overzicht en de aantallen in private.update_mail. Meld onbevestigde verzendingen.
 
 ## Verplichte notulist en overdracht
