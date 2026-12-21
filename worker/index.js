@@ -6,7 +6,7 @@ const fail = (status = 400) =>
     "Deze koppeling is ongeldig of verlopen. Start opnieuw vanuit ChatGPT.",
     { status, headers: { "cache-control": "no-store" } },
   );
-const scopes = ["lunar:read", "offline_access"];
+const scopes = ["lunar:read", "lunar:write", "offline_access"];
 async function consent(req, env) {
   const oauth = env.OAUTH_PROVIDER;
   if (req.method === "GET") {
@@ -23,6 +23,7 @@ async function consent(req, env) {
     const form = await oauth.beginConsent(auth);
     const params = new URLSearchParams({
       handle: form.handle,
+      write: auth.scope.includes("lunar:write") ? "1" : "0",
       app: details.clientName.slice(0, 100),
     });
     form.headers.set("Location", origin + "/connect?" + params);
@@ -34,7 +35,7 @@ async function consent(req, env) {
     !req.headers.get("content-type")?.includes("application/json")
   )
     return fail(403);
-  const { handle, decision } = await req.json();
+  const { handle, decision, write } = await req.json();
   if (typeof handle !== "string" || handle.length > 600) return fail();
   if (decision === "deny") {
     const denied = await oauth.denyConsent(req, handle);
@@ -46,10 +47,19 @@ async function consent(req, env) {
   if (decision !== "approve" || !auth?.startsWith("Bearer ")) return fail(403);
   const approved = await oauth.approveConsent(req, handle);
   if (!callback(approved.request.redirectUri)) return fail();
+  const requested = approved.request.scope;
+  if (
+    (requested.length && !requested.includes("lunar:read")) ||
+    (write === true && !requested.includes("lunar:write"))
+  )
+    return fail(403);
+  const granted = ["lunar:read"];
+  if (write === true) granted.push("lunar:write");
+  if (requested.includes("offline_access")) granted.push("offline_access");
   const check = await fetch(bridge, {
     method: "POST",
     headers: { authorization: auth, "content-type": "application/json" },
-    body: JSON.stringify({ action: "mcp_issue" }),
+    body: JSON.stringify({ action: "mcp_issue", write: write === true }),
     redirect: "error",
     signal: AbortSignal.timeout(12000),
   });
@@ -60,9 +70,7 @@ async function consent(req, env) {
     request: approved.request,
     userId: actor,
     metadata: { app: "ChatGPT" },
-    scope: approved.request.scope.includes("offline_access")
-      ? scopes
-      : ["lunar:read"],
+    scope: granted,
     props: { grant: token },
   });
   return Response.json({ redirect: redirectTo }, { headers: approved.headers });
@@ -73,7 +81,7 @@ const provider = new OAuthProvider({
     async fetch(req, env, ctx) {
       if (!ctx.auth?.scope.includes("lunar:read") || !ctx.props?.grant)
         return fail(403);
-      return rpc(req, ctx.props.grant);
+      return rpc(req, ctx.props.grant, ctx.auth.scope.includes("lunar:write"));
     },
   },
   authorizeEndpoint: "/authorize",
@@ -92,7 +100,7 @@ const provider = new OAuthProvider({
   refreshTokenTTL: 60 * 60 * 24 * 30,
   scopesSupported: scopes,
   clientIdMetadataDocumentEnabled: false,
-  requiredScopes: ["lunar:read"],
+  requiredScopes: ["lunar:read", "lunar:write"],
   allowTokenExchangeGrant: false,
   resourceMetadata: {
     resource: origin + "/mcp",
