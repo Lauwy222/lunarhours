@@ -91,6 +91,7 @@ const provider = new OAuthProvider({
   accessTokenTTL: 3600,
   refreshTokenTTL: 60 * 60 * 24 * 30,
   scopesSupported: scopes,
+  clientIdMetadataDocumentEnabled: false,
   requiredScopes: ["lunar:read"],
   allowTokenExchangeGrant: false,
   resourceMetadata: {
