@@ -187,7 +187,7 @@ revoke all on function private.mcp_read(text,jsonb) from public,anon,authenticat
 -- On error PostgreSQL rolls back the transaction-local setting with the statement.
 create or replace function private.mcp_query(proof text,tool text,args jsonb) returns jsonb
 language plpgsql volatile security definer set search_path=''
-as $
+as $$
 declare access_row private.mcp_access; result jsonb;
  original_claims text:=current_setting('request.jwt.claims',true);
 begin
