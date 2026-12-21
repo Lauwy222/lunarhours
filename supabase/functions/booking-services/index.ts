@@ -152,14 +152,26 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({}, 405);
   try {
     const raw = await req.text();
-    if (raw.length > 1024) return json({}, 400);
+    if (raw.length > 16384) return json({}, 400);
     const d = JSON.parse(raw);
     if ("probe" in d || d.action === "verify") return json({}, 400);
     if (d.action === "mcp_query") {
       if (
         typeof d.proofKey !== "string" ||
         !/^[a-f0-9]{64}$/.test(d.proofKey) ||
-        !["agenda", "werkorders", "voorraad"].includes(d.tool)
+        ![
+          "agenda",
+          "werkorders",
+          "voorraad",
+          "beschikbaarheid_doorgeven",
+          "taak_status",
+          "voorraad_boeken",
+          "materiaal_boeken",
+          "shift_plannen",
+          "afspraak_status",
+          "taak_toevoegen",
+          "werkorder_wijzigen",
+        ].includes(d.tool)
       )
         return json({}, 400);
       const backend = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"), {
@@ -171,9 +183,19 @@ Deno.serve(async (req) => {
         args: d.args ?? {},
       });
       if (result.error)
-        return json({}, result.error.code === "42501" ? 403 : 400);
+        return json(
+          {},
+          result.error.message === "invalid_grant"
+            ? 403
+            : result.error.code === "42501"
+              ? 422
+              : /^(stale_|request_conflict)/.test(result.error.message)
+                ? 409
+                : 400,
+        );
       return json(result.data);
     }
+    if (raw.length > 1024) return json({}, 400);
     if (
       typeof d.updateProof === "string" &&
       /^[a-f0-9]{64}$/.test(d.updateProof)
@@ -219,10 +241,16 @@ Deno.serve(async (req) => {
       user.error ||
       claims.error ||
       !user.data.user ||
-      claims.data?.claims.sub !== user.data.user.id ||
-      claims.data.claims.aal !== "aal2"
+      claims.data?.claims.sub !== user.data.user.id
     )
       return json({}, 403);
+    if (d.action === "mcp_issue") {
+      const result = await db.rpc("mcp_account", {
+        act: d.write === true ? "issue_write" : "issue",
+      });
+      return result.error ? json({}, 403) : json(result.data);
+    }
+    if (claims.data.claims.aal !== "aal2") return json({}, 403);
     const profile = await db
       .from("profiles")
       .select("role,is_active")
@@ -230,10 +258,6 @@ Deno.serve(async (req) => {
       .single();
     if (profile.data?.role !== "admin" || !profile.data.is_active)
       return json({}, 403);
-    if (d.action === "mcp_issue") {
-      const result = await db.rpc("mcp_account", { act: "issue" });
-      return result.error ? json({}, 403) : json(result.data);
-    }
     if (d.action === "availability")
       return await availability(user.data.user.id, d);
     if (d.action === "send_booking") {

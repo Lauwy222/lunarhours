@@ -955,9 +955,9 @@ test("release feed is private, published once, and mail claims cannot repeat",as
  assert.equal(mail.total,total);
 });
 
-test("MCP is read-only, scoped to active MFA administrators and revocable",async()=>{
+test("MCP legacy consent stays read-only and administrators require MFA",async()=>{
  const anon=createClient(url,key,options);
- for(const c of [anon,a,b,adminAal1])assert.ok((await c.rpc("mcp_account",{act:"issue"})).error);
+ for(const c of [anon,a,adminAal1])assert.ok((await c.rpc("mcp_account",{act:"issue"})).error);
  const creds=ok(await admin.rpc("mcp_account",{act:"issue"}));
  const call=(tool,args={},c=service)=>c.rpc("mcp_query",{tool,args,proof:creds.token});
  for(const c of [anon,a,admin])assert.ok((await call("agenda",{},c)).error);
@@ -992,4 +992,64 @@ test("all historical changes stay private and outside the team mail queue",async
  assert.equal(sql("select count(*) from private.update_mail where version like 'github-%'"),"0");
  assert.equal(sql("select has_table_privilege('authenticated','private.github_history','select')"),"f");
  assert.equal(sql("select has_function_privilege('authenticated','private.platform_feed_before_history()','execute')"),"f");
+});
+
+test("MCP writes honor delegation, membership, assignment, stock holds and revisions",async()=>{
+ const member=await user("mcp-member"), other=await user("mcp-other");
+ sql("update public.profiles set display_name='MCP Test' where id='"+member.id+"'");
+ const issue=async(c,act="issue_write")=>{
+   const {token}=ok(await c.rpc("mcp_account",{act}));
+   return (tool,args={})=>service.rpc("mcp_query",{tool,args,proof:token});
+ };
+ const adm=await issue(admin), read=await issue(member.client,"issue"), outsider=await issue(other.client);
+ const shift={id:randomUUID(),titel:"MCP planning",van:"2097-01-03T10:00:00+01:00",tot:"2097-01-03T14:00:00+01:00",team:["MCP Test"]};
+ const filter={van:"2097-01-03",zoek:"MCP planning"};
+ for(const tool of ["mcp_account","profiles","role","password","preferences","account","update_user","invite","mcp_write"]){
+   denied(await adm(tool,{role:"admin"}));
+ }
+ denied(await adm("shift_plannen",{...shift,email:"x@example.test"}));
+ denied(await outsider("shift_plannen",shift));
+ ok(await adm("shift_plannen",shift));
+ const response={id:shift.id,revisie:1,antwoord:"yes"};
+ denied(await read("beschikbaarheid_doorgeven",response));
+ const team=await issue(member.client);
+ denied(await read("agenda",filter));
+ assert.equal(ok(await member.client.rpc("mcp_account",{act:"status"})).can_write,true);
+ assert.equal(ok(await outsider("agenda",filter)).resultaten.length,0);
+ denied(await outsider("beschikbaarheid_doorgeven",response));
+ denied(await team("beschikbaarheid_doorgeven",{...response,user_id:adminId}));
+ ok(await team("beschikbaarheid_doorgeven",response));
+ assert.equal(ok(await team("agenda",filter)).resultaten[0].mijn_antwoord,"yes");
+ const id=ok(await admin.rpc("orders",{p_action:"create",p_data:{title:"MCP testorder",scope:"Licht",status:"planned",owner_id:adminId,planned_minutes:60}}));
+ const orders=async(c)=>ok(await c("werkorders",{zoek:"MCP testorder"})).resultaten;
+ assert.equal((await orders(team)).length,0);
+ ok(await adm("werkorder_wijzigen",{id,revisie:1,status:"working"}));
+ const task={id,revisie:2,taak:"Monteren",team:shift.team};
+ denied(await team("taak_toevoegen",task));
+ ok(await adm("taak_toevoegen",task));
+ assert.equal((await orders(outsider)).length,0);
+ const order=(await orders(team))[0];
+ const toggle={id,revisie:order.revisie,taaknummer:order.taken[0].taaknummer,klaar:true};
+ denied(await outsider("taak_status",toggle));
+ denied(await team("werkorder_wijzigen",{id,revisie:order.revisie,status:"waiting"}));
+ ok(await team("taak_status",toggle));
+ denied(await team("taak_status",toggle));
+ assert.equal((await orders(team))[0].taken[0].klaar,true);
+ const product=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"MCP fibres",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
+ const add={artikel_id:product.id,verzoek_id:randomUUID(),soort:"aanvullen",wijziging:12};
+ ok(await team("voorraad_boeken",add));ok(await team("voorraad_boeken",add));
+ denied(await team("voorraad_boeken",{...add,soort:"correctie",reden:"Test",verzoek_id:randomUUID()}));
+ const hold={id:shift.id,revisie:1,artikel_id:product.id,soort:"reserveren",aantal:6,gereserveerd:0,verzoek_id:randomUUID()};
+ denied(await team("materiaal_boeken",hold));
+ ok(await adm("materiaal_boeken",hold));
+ const consume={...hold,soort:"verbruik",gereserveerd:6,verzoek_id:randomUUID()};
+ denied(await outsider("materiaal_boeken",consume));
+ ok(await team("materiaal_boeken",consume));ok(await team("materiaal_boeken",consume));
+ assert.equal(ok(await team("voorraad",{zoek:"MCP fibres"})).resultaten[0].vrij,6);
+ assert.equal(sql("select actor_id from public.stock_movements where id='"+consume.verzoek_id+"'"),member.id);
+ sql("update public.profiles set role='admin' where id='"+member.id+"'; update public.profiles set is_active=false where id='"+other.id+"'");
+ denied(await team("agenda",filter));denied(await outsider("voorraad"));
+ denied(await member.client.rpc("mcp_account",{act:"issue_write"}));
+ ok(await admin.rpc("mcp_account",{act:"revoke"}));
+ denied(await adm("werkorders"));
 });

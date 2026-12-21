@@ -10,7 +10,8 @@ export default function Connect() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const handle = params.get("handle");
-  async function decide(decision: string) {
+  const requestedWrite = params.get("write") === "1";
+  async function decide(decision: string, write = false) {
     setBusy(true);
     try {
       const result = await fetch("/authorize", {
@@ -20,7 +21,7 @@ export default function Connect() {
           "Content-Type": "application/json",
           Authorization: "Bearer " + session?.access_token,
         },
-        body: JSON.stringify({ handle, decision }),
+        body: JSON.stringify({ handle, decision, write }),
       });
       if (!result.ok) throw Error();
       const { redirect } = await result.json();
@@ -33,17 +34,17 @@ export default function Connect() {
       setBusy(false);
     }
   }
-  if (profile?.role !== "admin" || !handle)
+  if (!profile || !handle)
     return (
       <Notice error>
-        Start de koppeling vanuit ChatGPT en log in met een beheerdersaccount.
+        Start de koppeling vanuit ChatGPT en log in met je eigen account.
       </Notice>
     );
   return (
     <>
       <PageTitle
         title="ChatGPT koppelen"
-        description="Alleen lezen · 30 dagen toegang"
+        description={`${profile.role === "admin" ? "Administrator" : "Teamlid"} · 30 dagen toegang`}
       />
       <section className="panel form-panel">
         <h2>Toegang geven aan ChatGPT?</h2>
@@ -57,9 +58,26 @@ export default function Connect() {
           <li>Werkorders met voertuigmodel, status en taken</li>
           <li>Garagevoorraad met aantallen en reserveringen</li>
         </ul>
+        {requestedWrite && (
+          <>
+            <h3>Met schrijfrechten</h3>
+            <p>
+              ChatGPT kan namens jou je beschikbaarheid doorgeven, toegestane
+              taken afvinken of heropenen en voorraad bijboeken of verbruiken.
+            </p>
+            {profile.role === "admin" && (
+              <p>
+                Als beheerder kun je ook interne shifts plannen, klantafspraken
+                afronden of heropenen, werkorders wijzigen, taken aanmaken en
+                toewijzen, materialen reserveren en voorraad corrigeren.
+              </p>
+            )}
+          </>
+        )}
         <p>
-          ChatGPT kan niets aanpassen. De koppeling deelt geen aparte contact-
-          of prijsvelden. Tekst in titels en taken is wel leesbaar.
+          Accountgegevens, rollen en inloginstellingen kunnen nooit via deze
+          koppeling worden aangepast. Titels en taken zijn leesbaar. Aparte
+          contact- en prijsvelden blijven afgeschermd.
         </p>
         <p>
           Dit vervangt je vorige koppeling. Je kunt toegang altijd intrekken via
@@ -67,12 +85,21 @@ export default function Connect() {
         </p>
         <Notice error>{error}</Notice>
         <div className="crm-actions">
+          {requestedWrite && (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void decide("approve", true)}
+            >
+              Lezen en schrijven toestaan
+            </button>
+          )}
           <button
-            className="primary"
+            className={requestedWrite ? undefined : "primary"}
             disabled={busy}
             onClick={() => void decide("approve")}
           >
-            Leestoegang geven
+            Alleen lezen toestaan
           </button>
           <button disabled={busy} onClick={() => void decide("deny")}>
             Weigeren
@@ -84,19 +111,15 @@ export default function Connect() {
   );
 }
 export function McpAccess() {
-  const { profile } = useAuth();
-  return profile?.role === "admin" ? <AccessSettings /> : null;
-}
-function AccessSettings() {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const state = useLoad(async () => {
     const r = await supabase.rpc("mcp_account", { act: "status" });
     if (r.error) throw r.error;
-    return r.data as { expires: string | null };
+    return r.data as { expires: string | null; can_write: boolean };
   }, []);
   async function revoke() {
-    if (!window.confirm("De leestoegang van ChatGPT direct intrekken?")) return;
+    if (!window.confirm("De toegang van ChatGPT direct intrekken?")) return;
     setBusy(true);
     try {
       const r = await supabase.rpc("mcp_account", { act: "revoke" });
@@ -113,8 +136,10 @@ function AccessSettings() {
     <section className="panel form-panel">
       <h2>ChatGPT · MCP</h2>
       <p>
-        Alleen leestoegang tot de agenda, werkorders en garagevoorraad. Start de
-        koppeling in ChatGPT met OAuth.
+        Koppel in ChatGPT via OAuth. Kies alleen lezen of ook schrijven voor
+        agenda, werkorders en garagevoorraad binnen je eigen rechten.
+        Accountwijzigingen zijn uitgesloten. Start de koppeling opnieuw om je
+        keuze te wijzigen.
       </p>
       <code style={{ overflowWrap: "anywhere" }}>
         https://hrs.lunarcustoms.com/mcp
@@ -124,7 +149,7 @@ function AccessSettings() {
         (state.data.expires ? (
           <>
             <p>
-              Toegang verleend tot{" "}
+              {state.data.can_write ? "Lezen en schrijven" : "Alleen lezen"} tot{" "}
               {new Date(state.data.expires).toLocaleString("nl-NL", {
                 timeZone: "Europe/Amsterdam",
               })}
@@ -139,7 +164,7 @@ function AccessSettings() {
             </button>
           </>
         ) : (
-          <p>Geen leestoegang verleend.</p>
+          <p>Geen toegang verleend.</p>
         ))}
     </section>
   );
