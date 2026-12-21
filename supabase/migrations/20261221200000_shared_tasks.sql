@@ -32,7 +32,7 @@ $$;
 create or replace function private.orders_before_bookings(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare oid uuid:=(p_data->>'id')::uuid; adm boolean:=private.is_admin(); w private.work_orders;
  cid uuid:=(p_data->>'customer_id')::uuid; vid uuid:=(p_data->>'vehicle_id')::uuid;
- owner uuid:=(p_data->>'owner_id')::uuid; idx int; label text; payload jsonb; ids uuid[]; names text[]; steps jsonb; tpl private.task_templates; priority text; deadline date; notes text;
+ owner uuid:=(p_data->>'owner_id')::uuid; idx int; label text; payload jsonb; ids uuid[]; names text[]; v_steps jsonb; tpl private.task_templates; priority text; deadline date; notes text;
 begin
  if not private.active_user() then raise exception 'access_denied' using errcode='42501'; end if;
  if p_action in ('templates','save_template','delete_template') then
@@ -45,14 +45,14 @@ begin
      if not found then raise exception 'stale_template'; end if;
      return to_jsonb(oid);
    end if;
-   steps:=private.task_steps(p_data->'steps');
+   v_steps:=private.task_steps(p_data->'steps');
    label:=btrim(p_data->>'name');
    if label is null or length(label) not between 1 and 80 then raise exception 'invalid_template'; end if;
    begin
      if oid is null then
-       insert into private.task_templates(name,steps) values(label,steps) returning * into tpl;
+       insert into private.task_templates(name,steps) values(label,v_steps) returning * into tpl;
      else
-       update private.task_templates set name=label,steps=steps,revision=revision+1
+       update private.task_templates set name=label,steps=v_steps,revision=revision+1
          where id=oid and revision=(p_data->>'revision')::int returning * into tpl;
        if not found then raise exception 'stale_template'; end if;
      end if;
@@ -147,10 +147,10 @@ begin
    payload:=jsonb_build_object('assignee',ids[1],'person',array_to_string(names,', '),
       'assignees',coalesce(ids,'{}'),'names',coalesce(names,'{}'));
    if p_action='apply_template' then
-     steps:=private.task_steps(p_data->'steps');
-     if jsonb_array_length(w.tasks)+jsonb_array_length(steps)>100 then raise exception 'too_many_tasks'; end if;
+     v_steps:=private.task_steps(p_data->'steps');
+     if jsonb_array_length(w.tasks)+jsonb_array_length(v_steps)>100 then raise exception 'too_many_tasks'; end if;
      w.tasks:=w.tasks||(select jsonb_agg(payload||jsonb_build_object('label',s.val,'done',false,'priority','normal',
-       'due',null,'notes','') order by s.pos) from jsonb_array_elements_text(steps) with ordinality s(val,pos));
+       'due',null,'notes','') order by s.pos) from jsonb_array_elements_text(v_steps) with ordinality s(val,pos));
    else
    label:=btrim(p_data->>'label');
    priority:=coalesce(p_data->>'priority','normal'); notes:=btrim(coalesce(p_data->>'notes',''));
