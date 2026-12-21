@@ -2,6 +2,12 @@
 
 Je werkt aan LUNARHRS. Dit project gebruikt eigen instructies, mogelijkheden en gegevens om ChatGPT op dit project te richten.
 
+## Teamupdates bij iedere publicatie
+
+- Voeg per platformupdate één nieuw, uniek versienummer achteraan toe in `public/platform-versions.json` (JJJJ-MM-DD.volgnummer). Laat oudere nummers staan.
+- Voeg in dezelfde PR een Supabase-migratie toe met `insert into private.platform_updates(version,title,changes) values ('JJJJ-MM-DD.1','Titel',array['Wijziging voor het team']);`. Beschrijf alle gebruikerswijzigingen in gewoon Nederlands, met waar de functie te vinden is. Geen persoonsgegevens, sleutels of interne logs.
+- Pas de migratie na geslaagde tests toe vóór de livegang. De taak team-platform-updates publiceert na herkenning van de versie op hrs.lunarcustoms.com en mailt elk actief bevestigd teamlid afzonderlijk. Verstuur geen tweede handmatige mail. Verifieer de liveversie, het overzicht en de aantallen in private.update_mail. Meld onbevestigde verzendingen.
+
 ## Verplichte notulist en overdracht
 
 De uitvoerende agent vervult ook de rol van notulist. Houd `VOORTGANG.md` bij als blijvend geheugen voor een volgende sessie of wanneer de context- of tokenlimiet wordt bereikt. Deze rol vereist geen aparte achtergrondagent.

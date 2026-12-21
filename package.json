@@ -12,11 +12,12 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
-    "test": "vitest run",
+    "test": "vitest run && node --test tests/mcp.integration.mjs",
     "test:auth": "node --test --test-concurrency=1 tests/auth.integration.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
     "@supabase/supabase-js": "2.110.0",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",

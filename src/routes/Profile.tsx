@@ -5,12 +5,14 @@ import { Avatar } from "../components/Avatar";
 import { Notice, PageTitle } from "../components/ui";
 import { PasskeySettings } from "../auth/PasskeySettings";
 import { AccountSettings } from "../auth/AccountSettings";
+import { McpAccess } from "./Connect";
 
 export function ProfilePage() {
   return <>
     <ProfileSettings />
     <AccountSettings />
     <PasskeySettings />
+    <McpAccess />
   </>;
 }
 

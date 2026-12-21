@@ -9,6 +9,9 @@ import { offerAutofill } from "./devicePasskey";
 
 function useAgendaDestination() {
   const [params] = useSearchParams();
+  if(params.get("destination")==="updates") return "/updates";
+  const connect=params.get("connect");
+  if(connect?.startsWith("?")) return "/connect"+connect;
   const day = params.get("day") ?? "",
     shift = params.get("shift") ?? "";
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && /^[0-9a-f-]{36}$/.test(shift)

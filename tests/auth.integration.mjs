@@ -923,3 +923,52 @@ test("deactivation invalidates data access for an already issued member JWT", as
     true,
   );
 });
+
+test("release feed is private, published once, and mail claims cannot repeat",async()=>{
+ const anon=createClient(url,key,options);
+ denied(await anon.rpc("platform_feed"));
+ assert.ok((await adminAal1.rpc("platform_feed")).error);
+ const version="2026-12-21.1";
+ assert.ok((await a.rpc("platform_feed")).error);
+ const initial=ok(await b.rpc("platform_feed"));
+ assert.ok(!initial.some(r=>r.version===version));
+ const proof=randomUUID();
+ sql(`update private.platform_updates set proof_hash=private.fingerprint('${uuid(proof)}'),expires=now()+interval '10 minutes' where version='${version}'`);
+ const worker=(client,act,extra={})=>client.rpc("update_worker",{act,d:{proof,...extra}});
+ for(const c of [a,b,admin,anon])assert.ok((await worker(c,"pending")).error);
+ assert.ok((await worker(service,"pending",{proof:"wrong"})).error);
+ assert.ok((await worker(service,"publish",{version:"bad"})).error);
+ assert.ok((await worker(service,"claim")).error);
+ ok(await worker(service,"publish",{version}));
+ const total=ok(await admin.rpc("platform_feed")).find(r=>r.version===version).mail.total;
+ assert.ok(total>=2);
+ assert.equal(sql(`select count(*) from private.update_mail where member='${uuid(aid)}'`),"0");
+ assert.equal(ok(await b.rpc("platform_feed")).find(r=>r.version===version).mail,undefined);
+ const claimed=await Promise.all([worker(service,"claim"),worker(service,"claim")]);
+ const rows=claimed.map(ok);
+ assert.notEqual(rows[0].id,rows[1].id);
+ for(const row of rows)assert.equal(ok(await worker(service,"finish",{id:row.id,state:"sent"})),true);
+ assert.equal(ok(await worker(service,"finish",{id:rows[0].id,state:"sent"})),false);
+ ok(await worker(service,"publish",{version}));
+ const mail=ok(await admin.rpc("platform_feed")).find(r=>r.version===version).mail;
+ assert.equal(mail.sent,2);
+ assert.equal(mail.total,total);
+});
+
+test("MCP is read-only, scoped to active MFA administrators and revocable",async()=>{
+ const anon=createClient(url,key,options);
+ for(const c of [anon,a,b,adminAal1])assert.ok((await c.rpc("mcp_account",{act:"issue"})).error);
+ const creds=ok(await admin.rpc("mcp_account",{act:"issue"}));
+ const call=(tool,args={},c=service)=>c.rpc("mcp_query",{tool,args,proof:creds.token});
+ for(const c of [anon,a,admin])assert.ok((await call("agenda",{},c)).error);
+ assert.ok((await call("update")).error);
+ assert.ok((await call("agenda",{van:"2026-12-01",tot:"2027-01-31"})).error);
+ for(const tool of ["agenda","werkorders","voorraad"]){
+   const data=ok(await call(tool));
+   assert.ok(Array.isArray(data.resultaten));
+   assert.doesNotMatch(JSON.stringify(data),/"(email|notes|sale_cents|material_cents|phone|customer_id|vin|plate|scope)":/);
+ }
+ assert.ok(ok(await admin.rpc("mcp_account",{act:"status"})).expires);
+ ok(await admin.rpc("mcp_account",{act:"revoke"}));
+ assert.ok((await call("agenda")).error);
+});

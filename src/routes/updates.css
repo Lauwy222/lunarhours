@@ -1,0 +1,44 @@
+.release-feed {
+  max-width: 820px;
+}
+.release-card {
+  padding: clamp(18px, 4vw, 36px);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.release-card header {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #51655c;
+}
+.release-card header strong {
+  padding: 5px 11px;
+  background: #d9f5b7;
+  color: #173b33;
+  border-radius: 20px;
+}
+.release-card h2 {
+  margin: 18px 0;
+  font-size: clamp(21px, 3vw, 28px);
+  line-height: 1.2;
+}
+.release-card ul {
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+.release-card li {
+  padding: 5px 0 5px 4px;
+}
+.release-card li::marker {
+  color: #5d8240;
+}
+.release-card small {
+  display: block;
+  color: #526357;
+  border-top: 1px solid #e1e6df;
+  padding-top: 16px;
+  margin-top: 18px;
+}
