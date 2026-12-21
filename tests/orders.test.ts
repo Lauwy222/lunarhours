@@ -1,5 +1,22 @@
 import { it, expect } from "vitest";
-import { cents, closed, findOrders, type OrderRow } from "../src/data/orders";
+import {
+  assigned,
+  canTick,
+  cents,
+  closed,
+  findOrders,
+  type OrderRow,
+} from "../src/data/orders";
+it("allows all selected colleagues to complete a shared task and keeps older assignments", () => {
+  const task = { label: "Hemel", done: false, assignee: "a" };
+  expect(assigned(task)).toEqual(["a"]);
+  expect(canTick(task, "b")).toBe(false);
+  const shared = { ...task, assignees: ["a", "b"] };
+  expect(canTick(shared, "a")).toBe(true);
+  expect(canTick(shared, "b")).toBe(true);
+  expect(canTick(shared, "c")).toBe(false);
+  expect(canTick({ ...task, assignees: [] }, "c")).toBe(true);
+});
 const row: OrderRow = {
   id: "test",
   number: "LC-2026-001",

@@ -632,6 +632,40 @@ test("supplier, minimum, private pricing and assignment with revocation",async()
  assert.equal(ok(await jobs(a,"tasks")).find(t=>t.id===id).done,true);
 });
 
+test("shared tasks, private templates and independent copies",async()=>{
+ const id=ok(await jobs(admin,"create",{title:"Shared",scope:"",status:"planned",owner_id:adminId,planned_minutes:60,sale_cents:9000}));
+ const draft={name:"Montage",steps:["Hemel eruit","Sterren plaatsen"]};
+ for(const client of [a,adminAal1]){
+   for(const action of ["templates","save_template","apply_template","delete_template"])
+     assert.ok((await jobs(client,action,{...draft,id,revision:1})).error);
+ }
+ assert.ok(ok(await jobs(admin,"templates")).some(t=>t.name==="Sterrenhemel"));
+ const tid=ok(await jobs(admin,"save_template",draft));
+ assert.ok((await jobs(admin,"save_template",draft)).error);
+ const payload={id,revision:1,steps:draft.steps,assignees:[aid,bid,aid]};
+ assert.ok((await jobs(admin,"apply_template",{...payload,assignees:[aid,randomUUID()]})).error);
+ assert.ok((await jobs(admin,"apply_template",{...payload,steps:["Good"," "]})).error);
+ ok(await jobs(admin,"apply_template",payload));
+ assert.ok((await jobs(admin,"apply_template",payload)).error);
+ for(const c of [a,b]){
+   const detail=ok(await jobs(c,"detail",{id}));
+   assert.equal(detail.sale_cents,undefined);
+   assert.deepEqual(detail.tasks.map(t=>t.label),draft.steps);
+   assert.equal(detail.tasks[0].assignees.length,2);
+   assert.equal(ok(await jobs(c,"tasks")).filter(t=>t.id===id).length,2);
+ }
+ ok(await jobs(b,"toggle",{id,revision:2,index:0}));
+ assert.equal(ok(await jobs(a,"detail",{id})).tasks[0].done,true);
+ ok(await jobs(admin,"assign",{id,revision:3,index:0,label:"Hemel eruit",assignees:[aid]}));
+ assert.ok((await jobs(b,"toggle",{id,revision:4,index:0})).error);
+ ok(await jobs(admin,"assign",{id,revision:4,index:1,label:"Sterren plaatsen",assignees:[]}));
+ assert.ok((await jobs(b,"detail",{id})).error);
+ ok(await jobs(admin,"save_template",{...draft,id:tid,revision:1,steps:["Nieuwe stap"]}));
+ assert.ok((await jobs(admin,"delete_template",{id:tid,revision:1})).error);
+ ok(await jobs(admin,"delete_template",{id:tid,revision:2}));
+ assert.deepEqual(ok(await jobs(admin,"detail",{id})).tasks.map(t=>t.label),draft.steps);
+});
+
 test("bookings, protected PDF files, reminder timing, change links and admin review",async()=>{
  const anon=createClient(url,key,options);
  const customer={name:"Mailtest",company:"",email:"owner@example.test",phone:"",address:"",notes:"intern"};
