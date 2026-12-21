@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { desk, connections, sendBooking } from "../data/bookings";
+import { desk, sendBooking } from "../data/bookings";
 import { appointmentUrl, type Appointment } from "../data/workshop";
 import { local } from "../lib/time";
 import { dateLabel, type Shift } from "../lib/agenda";
@@ -21,7 +21,6 @@ export function PendingChanges() {
     () => desk<(Appointment & { customer: string })[]>("pending"),
     [],
   );
-  const services = useLoad(connections, []);
   return (
     <>
       {pending.error && (
@@ -31,17 +30,6 @@ export function PendingChanges() {
             Opnieuw laden
           </button>
         </Notice>
-      )}
-      {services.error ? (
-        <Notice error>Klantmail kan niet worden gecontroleerd.</Notice>
-      ) : (
-        services.data &&
-        !services.data.mail && (
-          <Notice>
-            Automatische klantmail wacht op de SMTP-instellingen. Je kunt wel
-            afspraken inplannen.
-          </Notice>
-        )
       )}
       {!!pending.data?.length && (
         <section className="panel ops">

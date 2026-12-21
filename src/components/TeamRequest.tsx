@@ -36,7 +36,7 @@ async function request<T>(event: Shift, pending: boolean, signature?: string) {
     );
   if (data.problem === "smtp")
     throw new Error(
-      "De mailserver is niet bereikbaar. Controleer de mailverbinding.",
+      "De mailserver is niet bereikbaar. Probeer het later opnieuw.",
     );
   if (data.problem)
     throw new Error(
