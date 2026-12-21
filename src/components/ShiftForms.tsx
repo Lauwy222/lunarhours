@@ -101,6 +101,10 @@ export function EditShift({
   close: () => void;
   saved: (date: string, id: string) => void;
 }) {
+  const [extra, setExtra] = useState<
+    { key: string; date: string; guests: string[] }[]
+  >([]);
+  const child = !!shift?.visit_parent;
   const [id] = useState(() => shift?.id ?? crypto.randomUUID());
   const [guests, setGuests] = useState(
     () => shift?.guests.map((g) => g.user_id) ?? people.map((p) => p.id),
@@ -138,10 +142,35 @@ export function EditShift({
         )
       )
         return;
+      let previous = local(shift?.visit_end ?? times.ends);
+      const extra_days =
+        category === "customer" && !child
+          ? extra.map((item, i) => {
+              const start = readTime(f, item.key + "start"),
+                end = readTime(f, item.key + "end");
+              const title = field(f, item.key + "title");
+              if (!title || !item.guests.length)
+                throw new Error(
+                  "Vul per werkdag een taak in en kies minimaal één collega.",
+                );
+              if (local(start).startOf("day") <= previous.startOf("day"))
+                throw new Error(
+                  "Plan werkdag " +
+                    ((shift?.day_count ?? 1) + i + 1) +
+                    " na " +
+                    previous.toFormat("dd-MM-yyyy") +
+                    ".",
+                );
+              previous = local(end);
+              return { ...slot(start, end), title, guests: item.guests };
+            })
+          : [];
       setBusy(true);
       await agendaAction(shift ? "edit" : "create", {
         id,
         revision: shift?.revision,
+        extra_days,
+        day_task: field(f, "day_task"),
         category,
         title: field(f, "title"),
         customer: field(f, "customer"),
@@ -184,6 +213,7 @@ export function EditShift({
           <label>
             Categorie
             <select
+              disabled={!!shift?.customer_id}
               value={category}
               onChange={(e) => setCategory(e.target.value as Category)}
             >
@@ -195,17 +225,37 @@ export function EditShift({
             </select>
           </label>
         </div>
-        {category === "customer" && (
-          <CustomerPicker
-            shift={shift}
-            initialCustomer={initialCustomer}
-            initialVehicle={initialVehicle}
-          />
+        {child ? (
+          <>
+            <input
+              type="hidden"
+              name="customer_id"
+              value={shift?.customer_id ?? ""}
+            />
+            <input
+              type="hidden"
+              name="vehicle_id"
+              value={shift?.vehicle_id ?? ""}
+            />
+            <p>
+              {shift?.customer} · {shift?.vehicle}
+            </p>
+          </>
+        ) : (
+          category === "customer" && (
+            <CustomerPicker
+              shift={shift}
+              initialCustomer={initialCustomer}
+              initialVehicle={initialVehicle}
+            />
+          )
         )}
         <label>
-          {category === "customer"
-            ? "Werkzaamheden · zichtbaar voor de klant"
-            : "Werkzaamheden"}
+          {child
+            ? "Taak voor het team"
+            : category === "customer"
+              ? "Werkzaamheden · zichtbaar voor de klant"
+              : "Werkzaamheden"}
           <input
             name="title"
             required
@@ -214,7 +264,7 @@ export function EditShift({
             placeholder="Bijv. Golf 8 · sterrenhemel monteren"
           />
         </label>
-        {category === "customer" && (
+        {category === "customer" && !child && (
           <>
             <label>
               Toelichting voor de klant
@@ -260,6 +310,17 @@ export function EditShift({
             />
           </div>
         )}
+        {category === "customer" && !child && (
+          <label>
+            Taak voor het team op dag 1
+            <input
+              name="day_task"
+              maxLength={120}
+              defaultValue={shift?.day_task}
+              placeholder="Bijv. interieur demonteren"
+            />
+          </label>
+        )}
         <label>
           Locatie
           <input
@@ -282,7 +343,9 @@ export function EditShift({
           verbruik boeken.
         </p>
         <div className="agenda-line">
-          <strong>Team uitnodigen</strong>
+          <strong>
+            {extra.length ? "Team voor dag 1" : "Team uitnodigen"}
+          </strong>
           <button
             type="button"
             className="text-button"
@@ -331,6 +394,113 @@ export function EditShift({
               ))}
           </select>
         </label>
+        {category === "customer" && !child && (
+          <section className="day-plan">
+            <h3>Meerdere werkdagen</h3>
+            <small>
+              Elke werkdag krijgt een eigen team en aanmeldingen. De klant ziet
+              één afspraak van brengen op de eerste dag tot ophalen op de
+              laatste dag. Dagtaken blijven intern.
+            </small>
+            {(shift?.day_count ?? 1) > 1 && (
+              <p>
+                Al ingepland tot{" "}
+                {local(shift!.visit_end!).toFormat("dd-MM-yyyy HH:mm")}. Open
+                een bestaande dag in de agenda om het team of de taak te
+                wijzigen.
+              </p>
+            )}
+            {extra.map((item, i) => (
+              <div className="day-block" key={item.key}>
+                <div className="agenda-line">
+                  <strong>Werkdag {(shift?.day_count ?? 1) + i + 1}</strong>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      setExtra(extra.filter((x) => x.key !== item.key))
+                    }
+                  >
+                    Dag verwijderen
+                  </button>
+                </div>
+                <label>
+                  Taak voor het team
+                  <input
+                    name={item.key + "title"}
+                    maxLength={120}
+                    required
+                    placeholder={
+                      i === 0
+                        ? "Bijv. sterren plaatsen"
+                        : "Bijv. installatie en oplevering"
+                    }
+                  />
+                </label>
+                <div className="form-row">
+                  <TimeField
+                    name={item.key + "start"}
+                    initial={item.date + "T09:00"}
+                    label="Begin werkdag"
+                  />
+                  <TimeField
+                    name={item.key + "end"}
+                    initial={item.date + "T17:00"}
+                    label="Einde werkdag"
+                  />
+                </div>
+                <div className="shift-people">
+                  {people.map((p) => (
+                    <label key={p.id} className="check">
+                      <input
+                        type="checkbox"
+                        checked={item.guests.includes(p.id)}
+                        onChange={(ev) =>
+                          setExtra(
+                            extra.map((x) =>
+                              x !== item
+                                ? x
+                                : {
+                                    ...x,
+                                    guests: ev.target.checked
+                                      ? [...x.guests, p.id]
+                                      : x.guests.filter((g) => g !== p.id),
+                                  },
+                            ),
+                          )
+                        }
+                      />
+                      {p.display_name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={(ev) => {
+                const last = extra.at(-1);
+                const date =
+                  String(
+                    new FormData(ev.currentTarget.form!).get(
+                      last ? last.key + "end" : "ends",
+                    ) ?? "",
+                  ).slice(0, 10) ||
+                  local(shift?.visit_end ?? shift?.ends ?? day).toISODate()!;
+                setExtra([
+                  ...extra,
+                  {
+                    key: crypto.randomUUID(),
+                    date: local(date).plus({ days: 1 }).toISODate() ?? day,
+                    guests: [...guests],
+                  },
+                ]);
+              }}
+            >
+              + Werkdag toevoegen
+            </button>
+          </section>
+        )}
         <Notice error>{error}</Notice>
         <div className="shift-buttons">
           <button className="primary">

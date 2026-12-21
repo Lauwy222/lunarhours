@@ -646,6 +646,8 @@ test("bookings, protected PDF files, reminder timing, change links and admin rev
  const job=(await read()).work_order_id;
  const order=async()=>ok(await jobs(admin,"detail",{id:job}));
  assert.equal((await order()).planned_minutes,240);
+ const future=await read();
+ assert.equal((await act("finish",{id,revision:1,work_order_id:job,order_revision:future.order_revision})).error.message,"visit_not_started");
  assert.equal((await act("edit",{...event,revision:1,ends:"2098-03-31T14:00:00Z"})).error.message,"fixed_booking");
  ok(await a.rpc("agenda_action",{p_action:"respond",p_data:{id,revision:1,status:"yes",available_from:event.starts,available_to:event.ends}}));
  ok(await act("edit",{...event,revision:1,title:"Sterrenhemel"}));
@@ -704,6 +706,83 @@ test("bookings, protected PDF files, reminder timing, change links and admin rev
  ok(await act("cancel",{id,revision:3}));
  assert.ok((await link()).error);
  assert.equal(due("2098-03-30 10:00"),"");
+
+ // The visit and its order close together. Use a current shift to exercise early finish.
+ const now=Date.now(),visit=randomUUID(),starts=new Date(now-3600000).toISOString(),ends=new Date(now+3600000).toISOString();
+ ok(await act("create",{...event,id:visit,starts,ends,guests:[aid,bid]}));
+ const getVisit=async(client=admin)=>ok(await client.rpc("agenda_read",{p_from:starts,p_until:ends})).events.find(x=>x.id===visit);
+ const row=await getVisit(),oid=row.work_order_id;
+ const input={id:visit,revision:row.revision,work_order_id:oid,order_revision:row.order_revision};
+ const visitAction=(client,p_action,p_data=input)=>client.rpc("agenda_action",{p_action,p_data});
+ for(const client of [anon,adminAal1,a,b])assert.ok((await visitAction(client,"finish")).error);
+ ok(await visitAction(a,"respond",{...input,status:"yes",available_from:starts,available_to:ends}));
+ const otherView=await getVisit(b);
+ assert.ok(otherView.guests.some(g=>g.user_id===aid&&g.status==="yes"&&Date.parse(g.available_from)===Date.parse(starts)));
+ assert.equal(otherView.order_revision,undefined);
+ assert.equal((await act("finish",{...input,order_revision:99})).error.message,"stale_event");
+ const product=ok(await admin.rpc("save_stock_product",{p_id:null,p_name:"Afhandeling",p_unit:"stuk",p_active:true,p_barcode:null,p_category:"fibres",p_source:null}));
+ ok(await admin.rpc("move_stock",{p_id:randomUUID(),p_product:product.id,p_kind:"add",p_delta:2}));
+ const reserve=(quantity,expected)=>admin.rpc("workshop",{p_action:"reserve",p_data:{event_id:visit,revision:row.revision,product_id:product.id,quantity,expected}});
+ ok(await reserve(2,0));
+ assert.equal((await act("finish",input)).error.message,"outstanding_holds");
+ ok(await reserve(0,2));
+ ok(await ops(a,"start",{order:oid,category:"customer",description:"Visit test"}));
+ assert.equal((await act("finish",input)).error.message,"open_clock");
+ ok(await ops(a,"discard",{revision:ok(await ops(a,"clock")).clock.revision}));
+ const results=await Promise.all([act("finish",{...input,sale_cents:8888}),act("finish",input)]);
+ assert.equal(results.filter(r=>!r.error).length,1);
+ const closed=await getVisit(),finishedJob=ok(await jobs(admin,"detail",{id:oid}));
+ assert.equal(closed.completed,true);
+ assert.equal(finishedJob.status,"done");
+ assert.equal(finishedJob.sale_cents,null);
+ assert.ok(ok(await crm("detail",{customer_id})).events.find(e=>e.id===visit).completed);
+ assert.equal((await getVisit(b)).completed,true);
+ const after={...input,revision:closed.revision,order_revision:closed.order_revision};
+ assert.ok((await visitAction(a,"respond",{...after,status:"no"})).error);
+ assert.ok((await act("cancel",after)).error);
+ assert.ok((await service.rpc("team_availability",{p_actor:adminId,p_event:visit,p_revision:after.revision,p_pending:false,p_confirm:null})).error);
+ assert.ok((await visitAction(a,"reopen",after)).error);
+ ok(await act("reopen",after));
+ assert.equal((await getVisit()).completed,false);
+ assert.equal(ok(await jobs(admin,"detail",{id:oid})).status,"working");
+ assert.ok((await getVisit()).guests.some(g=>g.user_id===aid&&g.status==="yes"));
+
+ const root=randomUUID(), days=[
+   {title:"Sterren leggen",starts:"2098-04-03T08:00:00Z",ends:"2098-04-03T16:00:00Z",guests:[bid]},
+   {title:"Installatie",starts:"2098-04-04T08:00:00Z",ends:"2098-04-04T14:00:00Z",guests:[aid,bid]}
+ ];
+ const booking={...event,id:root,day_task:"Interieur eruit",starts:"2098-04-02T08:00:00Z",ends:"2098-04-02T16:00:00Z",extra_days:days};
+ assert.ok((await act("create",{...booking,extra_days:[days[1],days[0]]})).error);
+ ok(await act("create",booking));
+ const plan=async client=>ok(await client.rpc("agenda_read",{p_from:"2098-04-02T00:00:00Z",p_until:"2098-04-05T00:00:00Z"})).events;
+ const shifts=await plan(admin);
+ assert.equal(shifts.length,3);assert.equal((await plan(b)).length,2);
+ assert.deepEqual(shifts.map(x=>x.day_number),[1,2,3]);
+ assert.equal(new Set(shifts.map(x=>x.work_order_id)).size,1);
+ assert.equal(Date.parse(shifts[0].visit_end),Date.parse(days[1].ends));
+ assert.deepEqual(shifts.map(x=>x.reminders),[true,false,false]);
+ assert.equal(ok(await jobs(admin,"detail",{id:shifts[0].work_order_id})).planned_minutes,22*60);
+ const second=shifts[1];
+ ok(await b.rpc("agenda_action",{p_action:"respond",p_data:{id:second.id,revision:1,status:"yes",available_from:second.starts,available_to:second.ends}}));
+ assert.equal((await plan(b))[1].guests.find(g=>g.user_id===bid).status,"pending");
+ const req={p_actor:adminId,p_event:root,p_revision:shifts[0].revision,p_request:randomUUID(),p_email:customer.email,p_result:null};
+ for(const client of [anon,admin,a])assert.ok((await client.rpc("manual_booking_mail",req)).error);
+ assert.ok((await service.rpc("manual_booking_mail",{...req,p_email:"wrong@example.test"})).error);
+ const outgoing=ok(await service.rpc("manual_booking_mail",req));
+ assert.equal(Date.parse(outgoing.ends),Date.parse(days[1].ends));
+ assert.equal(outgoing.title,event.title);
+ assert.equal(ok(await link(null,outgoing.token)).ends,outgoing.ends);
+ assert.equal(ok(await service.rpc("manual_booking_mail",{...req,p_result:"sent"})),true);
+ assert.ok((await service.rpc("manual_booking_mail",{...req,p_request:randomUUID()})).error);
+ assert.equal(ok(await desk(admin,"detail",{id:root})).deliveries[0].status,"sent");
+ assert.equal(sql(`select count(*) from private.reminder_due('2098-04-02 10:00'::timestamp at time zone 'Europe/Amsterdam') where eid='${uuid(second.id)}'`),"0");
+ ok(await act("edit",{...days[0],category:"customer",id:second.id,revision:1,title:"Draad trekken",location:"Werkplaats",notes:""}));
+ assert.equal(ok(await jobs(admin,"detail",{id:shifts[0].work_order_id})).title,event.title);
+ ok(await act("cancel",{id:second.id,revision:2}));
+ const remaining=(await plan(admin)).filter(x=>!x.cancelled);
+ assert.equal(remaining.length,2);
+ ok(await act("cancel",{id:root,revision:remaining[0].revision}));
+ assert.ok((await plan(admin)).every(x=>x.cancelled));
 });
 
 test("own account settings rotate password and request confirmed email change", async () => {

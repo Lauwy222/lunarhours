@@ -40,18 +40,7 @@ function mailer() {
     socketTimeout: 15000,
   });
 }
-function smtpHint(error: unknown) {
-  const e = error as { message?: string; response?: string };
-  const server = String(e.response || e.message || "");
-  if (/application.specific|app.?password|InvalidSecondFactor/i.test(server))
-    return "app_password";
-  if (/web browser|web login|browser login|WebLoginRequired/i.test(server))
-    return "browser";
-  if (/credentials not accepted|badcredentials/i.test(server))
-    return "credentials";
-  return "unknown";
-}
-async function dispatch(proof: string, probe: boolean) {
+async function dispatch(proof: string) {
   const db = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -64,61 +53,15 @@ async function dispatch(proof: string, probe: boolean) {
     return data;
   }
   await call("check", { ready: false });
-  const configured = {
-    mail: !!password,
-    moneybird: !!mb && !!administration,
-    administrationVerified: false,
-  };
-  if (probe && configured.moneybird) {
-    try {
-      const res = await fetch(
-        "https://moneybird.com/api/v2/administrations.json",
-        {
-          headers: { Authorization: "Bearer " + mb },
-          redirect: "error",
-          signal: AbortSignal.timeout(8000),
-        },
-      );
-      if (res.ok)
-        configured.administrationVerified = (await res.json()).some(
-          (a: { id: string }) => String(a.id) === administration,
-        );
-    } catch {
-      /* no record details in diagnostics */
-    }
-  }
-  if (probe && !password) return json(configured);
   if (!password) return json({ sent: 0 }, 503);
   const smtp = mailer();
   try {
     try {
       await smtp.verify();
-    } catch (e) {
-      const failure = e as {
-        code?: string;
-        responseCode?: number;
-        message?: string;
-      };
-      const reason = String(failure.message ?? "");
-      const code = String(failure.code ?? "");
-      if (probe)
-        return json({
-          ...configured,
-          verified: false,
-          code: /^E[A-Z_]{1,22}$/.test(code) ? code : "unknown",
-          smtpStatus: Number(failure.responseCode) || null,
-          hint: smtpHint(failure),
-          defaultUser:
-            !env("LUNAR_SMTP_USER").trim() ||
-            env("LUNAR_SMTP_USER").trim() === sender,
-          unsupported: /not implemented|not supported/i.test(reason),
-          denied: /permission|forbidden/i.test(reason),
-          timeout: /timeout/i.test(reason),
-        });
+    } catch {
       return json({ sent: 0 }, 503);
     }
     await call("check", { ready: true });
-    if (probe) return json({ ...configured, verified: true });
     const stop = Date.now() + 45000;
     let sent = 0;
     while (Date.now() < stop && sent < 12) {
@@ -210,8 +153,9 @@ Deno.serve(async (req) => {
     const raw = await req.text();
     if (raw.length > 1024) return json({}, 400);
     const d = JSON.parse(raw);
+    if ("probe" in d || d.action === "verify") return json({}, 400);
     if (typeof d.proof === "string" && /^[a-f0-9]{64}$/.test(d.proof))
-      return await dispatch(d.proof, d.probe === true);
+      return await dispatch(d.proof);
     const bearer = req.headers.get("Authorization");
     if (!bearer?.startsWith("Bearer ")) return json({}, 401);
     const db = createClient(url, env("SUPABASE_ANON_KEY"), {
@@ -240,21 +184,51 @@ Deno.serve(async (req) => {
       return json({}, 403);
     if (d.action === "availability")
       return await availability(user.data.user.id, d);
-    if (d.action === "verify" && password) {
-      const smtp = mailer();
-      try {
-        await smtp.verify();
-        return json({ verified: true });
-      } catch (e) {
+    if (d.action === "send_booking") {
+      if (
+        !password ||
+        typeof d.email !== "string" ||
+        typeof d.id !== "string" ||
+        !Number.isInteger(d.revision) ||
+        typeof d.request !== "string"
+      )
+        return json({}, 400);
+      const service = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"), {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const params = {
+        p_actor: user.data.user.id,
+        p_event: d.id,
+        p_request: d.request,
+        p_email: d.email,
+        p_revision: d.revision,
+      };
+      const { data: row, error } = await service.rpc("manual_booking_mail", {
+        ...params,
+        p_result: null,
+      });
+      if (error || !row)
         return json({
-          verified: false,
-          hint: smtpHint(e),
-          smtpStatus:
-            Number((e as { responseCode?: number }).responseCode) || null,
+          problem: error?.message === "recent_mail" ? "recent" : "stale",
         });
+      const smtp = mailer();
+      let accepted = false;
+      try {
+        const info = await smtp.sendMail(message(row));
+        accepted = !!info.accepted?.length;
+      } catch {
+        accepted = false;
       } finally {
         smtp.close();
       }
+      const saved = await service.rpc("manual_booking_mail", {
+        ...params,
+        p_result: accepted ? "sent" : "uncertain",
+      });
+      return json({
+        sent: accepted,
+        recorded: !saved.error && saved.data === true,
+      });
     }
     if (d.action === "status")
       return json({ mail: !!password, moneybird: !!mb && !!administration });

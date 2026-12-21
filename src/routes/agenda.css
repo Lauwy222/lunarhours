@@ -160,6 +160,73 @@
   background: #d7f3b8;
   color: #284b2e;
 }
+.shift-status.completed {
+  color: #fff;
+  background: #1b4639;
+}
+.shift-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: baseline;
+  margin: 0 clamp(14px, 3vw, 22px) 15px;
+  font-size: 13px;
+  color: #53665b;
+}
+.shift-roster ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  gap: 6px;
+  min-width: 0;
+}
+.shift-roster li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 9px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #eff6e8;
+}
+.shift-roster li span:first-child {
+  font-weight: 600;
+  color: #204333;
+}
+.shift-roster li span:last-child {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.visit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  background: #f0f6ea;
+  border: 1px solid #dfead5;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 10px;
+}
+.visit-actions > div:first-child {
+  flex: 1 1 320px;
+}
+.visit-actions p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 4px 0 0;
+  color: #42564b;
+}
+.visit-actions .visit-warning {
+  color: #774807;
+}
+.visit-actions .shift-buttons strong {
+  flex-basis: 100%;
+  font-size: 14px;
+}
 .shift-status.pending {
   background: #e6ecf9;
   color: #39547b;
@@ -326,4 +393,40 @@
     grid-column: 1 / -1;
     text-align: left;
   }
+}
+
+.day-plan {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #f4f6f1;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.day-plan .day-block {
+  background: #fff;
+  border: 1px solid #dfead5;
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.day-plan small,
+.mail-history small {
+  line-height: 1.55;
+  color: #42564b;
+}
+.day-plan .day-block input:not([type="checkbox"]) {
+  max-width: 100%;
+  min-width: 0;
+}
+.day-plan .form-row label {
+  min-width: 0;
+}
+.mail-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mail-history p {
+  font-size: 13px;
+  margin: 8px 0;
 }

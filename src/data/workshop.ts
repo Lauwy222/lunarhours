@@ -47,6 +47,10 @@ export type Dossier = {
     ends: string;
     vehicle_id: string | null;
     cancelled: boolean;
+    completed?: boolean;
+    visit_parent?: string | null;
+    visit_end?: string;
+    visit_closed?: boolean;
     customer_brief: string;
   })[];
 };
@@ -98,7 +102,8 @@ export function duplicateContact(c: Contact, input: Record<string, string>) {
   );
 }
 const messages: Record<string, string> = {
-  closed_order: "Deze werkorder is afgesloten. Vraag een beheerder om hem te heropenen.",
+  closed_order:
+    "Deze werkorder is afgesloten. Vraag een beheerder om hem te heropenen.",
   vehicle_required: "Voeg een auto toe om deze klant op te slaan.",
   last_vehicle:
     "Voeg eerst een andere auto toe of archiveer het hele klantdossier.",

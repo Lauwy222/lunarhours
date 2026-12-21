@@ -35,6 +35,10 @@ export type Order = OrderRow & {
   sale_cents?: number | null;
   material_cents?: number | null;
   events: (Appointment & {
+    day_task?: string;
+    day_finished?: boolean;
+    visit_parent?: string | null;
+    ends?: string;
     customer_work?: string;
     team: string[];
     held: Item[];
@@ -75,6 +79,10 @@ export function findOrders(rows: OrderRow[], query: string, status: string) {
   );
 }
 const errors: Record<string, string> = {
+  visit_not_started:
+    "Je kunt deze klantafspraak vanaf de geplande starttijd afronden.",
+  pending_changes:
+    "Behandel eerst het wijzigingsverzoek van de klant in de agenda.",
   cancel_in_agenda:
     "Annuleer deze werkorder via de gekoppelde afspraak. Zo stoppen de herinneringen ook.",
   brief_length: "Gebruik maximaal 2000 tekens voor afspraken met de klant.",
